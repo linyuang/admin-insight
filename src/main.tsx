@@ -4,9 +4,16 @@ import './index.css'
 import { router } from './router.ts'
 import { RouterProvider } from 'react-router'
 
+async function enableMocking() {
+  if (import.meta.env.MODE !== 'development') return
+  const { worker } = await import('./mocks')
+  await worker.start()
+}
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <RouterProvider router={router} />
-  </StrictMode>,
-)
+enableMocking().then(() => {
+  createRoot(document.getElementById('root')!).render(
+    <StrictMode>
+      <RouterProvider router={router} />
+    </StrictMode>
+  )
+})
