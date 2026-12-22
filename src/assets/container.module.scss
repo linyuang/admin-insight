@@ -1,0 +1,39 @@
+$header-height: 60px;
+
+.container {
+  width: 100%;
+  height: 100%;
+}
+
+.header {
+  height: $header-height;
+}
+
+.main{
+  display: flex;
+  flex-direction: row;
+  width: 100%;
+  height: calc(100% - $header-height);
+}
+
+.children {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  width: 100%;
+  min-height: 100%;
+}
+
+.collapsed {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  margin: auto;
+  z-index: 1;
+  width: 24px;
+  height: 60px;
+  background-color: #fff;
+  cursor: pointer;
+}
