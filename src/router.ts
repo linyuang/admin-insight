@@ -5,6 +5,7 @@ import Dashboard from '@/views/dashboard.tsx'
 import Login from '@/views/login.tsx'
 import Users from '@/views/users.tsx'
 import UserDetail from '@/views/user-detail.tsx'
+import AddUser from '@/views/add-user.tsx'
 
 export const router = createBrowserRouter([
   {
@@ -33,6 +34,10 @@ export const router = createBrowserRouter([
           }
         ],
       },
+      {
+        path: '/add-user',
+        Component: AddUser,
+      }
     ],
   },
 ])

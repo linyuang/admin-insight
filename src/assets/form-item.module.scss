@@ -1,0 +1,57 @@
+$errorLineHeight: 18px;
+
+.formItem {
+  display: flex;
+  flex-direction: row;
+  gap: 6px;
+
+  :global(input[type='text']),
+  :global(input[type='number']),
+  :global(input[type='email']),
+  :global(input[type='tel']),
+  :global(select) {
+    padding: 8px 12px;
+    font-size: 14px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background-color: var(--bg);
+    outline: none;
+    transition: border-color .2s;
+  }
+
+  :global(input:hover),
+  :global(input:focus),
+  :global(select:hover),
+  :global(select:focus) {
+    border-color: #2196F3;
+  }
+}
+
+.label {
+  font-size: 14px;
+  color: var(--text);
+}
+
+.container {
+  position: relative;
+  flex: 1;
+  text-align: left;
+  padding-bottom: $errorLineHeight;
+  box-sizing: border-box;
+}
+
+.error {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  font-size: 12px;
+  line-height: $errorLineHeight;
+  color: #f5222d;
+  animation: shake .3s ease-in-out;
+}
+
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-4px); }
+  75% { transform: translateX(4px); }
+}

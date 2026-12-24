@@ -1,0 +1,20 @@
+.select {
+  padding: 8px 12px;
+  font-size: 14px;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+  background-color: #fff;
+  outline: none;
+  cursor: pointer;
+  transition: border-color .2s;
+}
+
+.select:hover,
+.select:focus {
+  border-color: #2196F3;
+}
+
+.select:disabled {
+  cursor: not-allowed;
+  opacity: .6;
+}
