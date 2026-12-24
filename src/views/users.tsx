@@ -1,4 +1,3 @@
-import { Outlet } from 'react-router'
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import UserCard from '@/views/components/user-card'
@@ -52,7 +51,6 @@ export default function Users() {
       <div className={styles.list}>
         {isLoading ? 'Loading...' : data?.users?.map((user) => <UserCard key={user.id} user={user} />) ?? 'No users'}
       </div>
-      <Outlet />
     </>
   )
 }

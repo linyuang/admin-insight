@@ -6,6 +6,7 @@ import Login from '@/views/login.tsx'
 import Users from '@/views/users.tsx'
 import UserDetail from '@/views/user-detail.tsx'
 import AddUser from '@/views/add-user.tsx'
+import EditUser from '@/views/edit-user.tsx'
 
 export const router = createBrowserRouter([
   {
@@ -27,12 +28,14 @@ export const router = createBrowserRouter([
       {
         path: '/users',
         Component: Users,
-        children: [
-          {
-            path: '/users/:id',
-            Component: UserDetail,
-          }
-        ],
+      },
+      {
+        path: '/users/:id/edit',
+        Component: EditUser,
+      },
+      {
+        path: '/users/:id',
+        Component: UserDetail,
       },
       {
         path: '/add-user',

@@ -66,3 +66,61 @@
   color: #aaa;
   font-size: 12px;
 }
+
+.selected {
+  border-color: #4f46e5;
+  box-shadow: 0 2px 12px rgba(79, 70, 229, 0.2);
+}
+
+.select-label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  color: #666;
+  cursor: pointer;
+  margin-bottom: 8px;
+}
+
+.actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.edit,
+.delete {
+  flex: 1;
+  padding: 6px 0;
+  border-radius: 6px;
+  font-size: 13px;
+  text-align: center;
+  cursor: pointer;
+}
+
+.edit {
+  display: inline-block;
+  text-decoration: none;
+  border: 1px solid #c7d2fe;
+  background: #eef2ff;
+  color: #4f46e5;
+}
+
+.edit:hover {
+  background: #e0e7ff;
+}
+
+.delete {
+  border: 1px solid #fecaca;
+  background: #fef2f2;
+  color: #dc2626;
+}
+
+.delete:hover {
+  background: #fee2e2;
+}
+
+.delete:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}

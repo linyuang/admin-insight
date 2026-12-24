@@ -22,34 +22,60 @@ function waitForHydration(): Promise<void> {
   })
 }
 
-const idValidator = function (params: PathParams) {
-  const isSchema = z.object({
-    id: z.string().check(z.minLength(1)),
-  })
-  return isSchema.safeParse(params)
-}
+// 路径参数 :id 校验
+const idSchema = z.object({
+  id: z.string().check(z.minLength(1)),
+})
+
+// 列表查询参数校验：query string 拿到的都是字符串，
+// 先对缺失的参数补默认值，再交给 zod 转数字并校验取值范围。
+const listQuerySchema = z.object({
+  searchKey: z.string(),
+  page: z.coerce.number().check(z.int()).check(z.gte(1)),
+  size: z.coerce.number().check(z.int()).check(z.gte(1)).check(z.lte(100)),
+})
 
 export interface UsersResponse {
   searchKey: string
-  users: { name: string }[]
+  users: UserInfo[]
   page: number
   size: number
+  total: number
 }
 
 export const handlers = [
   http.get('/api/users', async ({ request }) => {
     const url = new URL(request.url)
-    const searchKey = url.searchParams.get('searchKey') ?? ''
-    const page = Number(url.searchParams.get('page') ?? 1)
-    const size = Number(url.searchParams.get('size') ?? 10)
+    // 先给缺失参数补默认值，再统一交给 zod 校验取值
+    const rawParams = {
+      searchKey: url.searchParams.get('searchKey') ?? '',
+      page: url.searchParams.get('page') ?? '1',
+      size: url.searchParams.get('size') ?? '10',
+    }
+    const result = listQuerySchema.safeParse(rawParams)
+    if (!result.success) {
+      return HttpResponse.json({ message: '查询参数不合法' }, { status: 400 })
+    }
+    const { searchKey, page, size } = result.data
+
     // 读取前先确保持久化数据水合完成, 否则可能拿到空数组
     await waitForHydration()
     const { users } = useUserStore.getState()
+
+    // 按 searchKey 对姓名做模糊匹配，再按 page/size 分页切片
+    const keyword = searchKey.trim().toLowerCase()
+    const filtered = keyword
+      ? users.filter((user) => user.name.toLowerCase().includes(keyword))
+      : users
+    const start = (page - 1) * size
+    const pageUsers = filtered.slice(start, start + size)
+
     return HttpResponse.json({
       searchKey,
-      users,
+      users: pageUsers,
       page,
-      size
+      size,
+      total: filtered.length,
     })
   }),
   http.post<PathParams, UserInfo>('/api/users/add', async ({ request }) => {
@@ -61,18 +87,18 @@ export const handlers = [
     return HttpResponse.json(user)
   }),
   http.delete('/api/users/delete/:id', async ({ params }) => {
-    const result = idValidator(params)
+    const result = idSchema.safeParse(params)
     if (!result.success) {
-      return HttpResponse.json({ id: 'id is required' })
+      return HttpResponse.json({ message: 'id 参数不合法' }, { status: 400 })
     }
     const { id } = result.data
     useUserStore.getState().deleteUser(id)
     return HttpResponse.json({ id })
   }),
   http.put<PathParams, UserInfo>('/api/users/update/:id', async ({ request, params }) => {
-    const result = idValidator(params)
+    const result = idSchema.safeParse(params)
     if (!result.success) {
-      return HttpResponse.json({ id: 'id is required' })
+      return HttpResponse.json({ message: 'id 参数不合法' }, { status: 400 })
     }
     const { id } = result.data
     const user = await request.json()
