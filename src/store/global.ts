@@ -1,12 +1,5 @@
 import { create, type StateCreator } from "zustand";
 
-// 主题切换
-interface ThemeState {
-  theme: string;
-  setLight: () => void;
-  setDark: () => void;
-}
-
 // 侧边栏折叠
 interface SidebarState {
   isCollapsed: boolean;
@@ -19,23 +12,8 @@ interface LoadingState {
   setIsLoading: (isLoading: boolean) => void;
 }
 
-const themeState: StateCreator<
-  ThemeState & SidebarState & LoadingState,
-  [],
-  [],
-  ThemeState
-> = (set) => ({
-  theme: 'light',
-  setLight: () => set(() => ({
-    theme: 'light',
-  })),
-  setDark: () => set(() => ({
-    theme: 'dark',
-  })),
-})
-
 const sidebarState: StateCreator<
-  ThemeState & SidebarState & LoadingState,
+  SidebarState & LoadingState,
   [],
   [],
   SidebarState
@@ -47,7 +25,7 @@ const sidebarState: StateCreator<
 })
 
 const loadingState: StateCreator<
-  ThemeState & SidebarState & LoadingState,
+  SidebarState & LoadingState,
   [],
   [],
   LoadingState
@@ -58,8 +36,7 @@ const loadingState: StateCreator<
   })),
 })
 
-export const useGlobalStore = create<ThemeState & SidebarState & LoadingState>((...args) => ({
-  ...themeState(...args),
+export const useGlobalStore = create<SidebarState & LoadingState>((...args) => ({
   ...sidebarState(...args),
   ...loadingState(...args),
 }))

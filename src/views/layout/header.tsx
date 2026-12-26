@@ -1,18 +1,18 @@
 import Switch from '@/views/components/switch';
-import { useGlobalStore } from '@/store/global';
 import styles from '@/assets/header.module.scss';
+import { useTheme } from '@/views/layout/container';
 
 interface HeaderProps {
   className?: string;
 }
 
 export default function Header({ className }: HeaderProps) {
-  const { theme, setLight, setDark } = useGlobalStore();
+  const { theme, setTheme } = useTheme();
   const handleChange = (checked: boolean) => {
     if (checked) {
-      setLight();
+      setTheme('light');
     } else {
-      setDark();
+      setTheme('dark');
     }
   }
   const headerClassName = [styles.header]
