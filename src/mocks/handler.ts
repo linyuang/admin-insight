@@ -1,27 +1,10 @@
 import { http, HttpResponse } from 'msw'
 import type { PathParams } from 'msw'
-import { useUserStore } from '@/store/local'
 import type { UserInfo } from '@/lib/type'
 import { userFormSchema } from '@/lib/user-schema'
 import { getRandomId } from '@/utils/method'
 import * as z from "zod/mini";
-
-// 等待 `useUserStore` 持久化数据从 IndexedDB 异步水合回内存。
-// store 是持久化 + 异步存储, 页面刚加载时 getState() 拿到的可能是空数组,
-// 只有水合完成后的数据才是"上次会话"的完整数据。
-function waitForHydration(): Promise<void> {
-  // 若水合已完成, 直接返回
-  if (useUserStore.persist.hasHydrated()) {
-    return Promise.resolve()
-  }
-  // 否则订阅"水合完成"事件, 完成后 resolve, 并立即取消订阅
-  return new Promise((resolve) => {
-    const unsub = useUserStore.persist.onFinishHydration(() => {
-      unsub()
-      resolve()
-    })
-  })
-}
+import { useAppStore, waitForHydration } from '@/store/persist'
 
 // 路径参数 :id 校验
 const idSchema = z.object({
@@ -55,7 +38,7 @@ export const handlers = [
 
     // 读取前先确保持久化数据水合完成, 否则可能拿到空数组
     await waitForHydration()
-    const { users } = useUserStore.getState()
+    const { users } = useAppStore.getState()
 
     // 按 searchKey 对姓名做模糊匹配，再按 page/size 分页切片
     const keyword = searchKey.trim().toLowerCase()
@@ -73,6 +56,18 @@ export const handlers = [
       total: filtered.length,
     })
   }),
+  http.get('/api/users/:id', async ({ params }) => {
+    const result = idSchema.safeParse(params)
+    if (!result.success) {
+      return HttpResponse.json({ message: 'id 参数不合法' }, { status: 400 })
+    }
+    const { id } = result.data
+    const user = useAppStore.getState().users.find((item) => item.id === id)
+    if (!user) {
+      return HttpResponse.json({ message: '用户不存在' }, { status: 404 })
+    }
+    return HttpResponse.json(user)
+  }),
   http.post<PathParams, UserInfo>('/api/users/add', async ({ request }) => {
     const rawUser = await request.json()
     // 新增与修改共用同一套表单校验规则（与前端 zodResolver 一致）
@@ -88,7 +83,7 @@ export const handlers = [
       id: getRandomId(),
       createTime: new Date().toISOString(),
     }
-    useUserStore.getState().addUser(user)
+    useAppStore.getState().addUser(user)
     return HttpResponse.json(user)
   }),
   http.delete('/api/users/delete/:id', async ({ params }) => {
@@ -97,7 +92,7 @@ export const handlers = [
       return HttpResponse.json({ message: 'id 参数不合法' }, { status: 400 })
     }
     const { id } = result.data
-    useUserStore.getState().deleteUser(id)
+    useAppStore.getState().deleteUser(id)
     return HttpResponse.json({ id })
   }),
   http.put<PathParams, UserInfo>('/api/users/update/:id', async ({ request, params }) => {
@@ -116,11 +111,11 @@ export const handlers = [
       )
     }
     // 以原记录为基底回填，保留 createTime 等字段
-    const existingUser = useUserStore.getState().users.find((user) => user.id === id)
+    const existingUser = useAppStore.getState().users.find((user) => user.id === id)
     const user: UserInfo = existingUser
       ? { ...existingUser, ...userResult.data, id }
       : { ...userResult.data, id, createTime: new Date().toISOString() }
-    useUserStore.getState().updateUser(user)
+    useAppStore.getState().updateUser(user)
     return HttpResponse.json({ id })
   }),
 ]

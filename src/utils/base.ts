@@ -17,3 +17,5 @@ export const educationMap: NullableRecord<Education, string> = {
   7: '其他',
   null: '未知',
 }
+
+export const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/

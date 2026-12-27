@@ -1,6 +1,7 @@
 import { useNavigate, useParams } from 'react-router'
-import { useUserStore } from '@/store/local'
+import type { UserInfo } from '@/lib/type';
 import UserForm, { type UserFormValues } from '@/views/components/user-form'
+import { useQuery } from '@tanstack/react-query'
 
 export const EditUserRouterConfig = {
   path: '/users/:id/edit',
@@ -11,18 +12,20 @@ export const EditUserRouterConfig = {
   }
 }
 
-
-
 export default function EditUser() {
   const { id } = useParams()
   const navigate = useNavigate()
 
-  const user = useUserStore((state) => state.users.find((item) => item.id === id))
-
-  if (!user) {
-    return <p>用户不存在或数据加载中...</p>
+  const { data, isLoading } = useQuery<UserInfo>({
+    queryKey: ['user', id],
+    queryFn: () => fetch(`/api/users/${id}`).then((res) => res.json()),
+  })
+  if (isLoading) {
+    return <p>用户数据加载中...</p>
   }
-
+  if (!data) {
+    return <p>用户不存在</p>
+  }
   const submitFn = async (data: UserFormValues) => {
     const res = await fetch(`/api/users/update/${id}`, {
       method: 'PUT',
@@ -35,7 +38,7 @@ export default function EditUser() {
 
   return (
     <UserForm
-      defaultValues={user}
+      defaultValues={data}
       submitText="保存修改"
       submitFn={submitFn}
       onSuccess={() => navigate('/users')}

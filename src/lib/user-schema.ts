@@ -5,8 +5,8 @@
 // - 前端通过 zodResolver 提供给 react-hook-form，做表单校验
 // - mock 层的 /api/users/add 与 /api/users/update/:id 复用同一套规则做入参校验
 import * as z from 'zod/mini'
+import { EMAIL_PATTERN } from '@/utils/base'
 
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const PHONE_PATTERN = /^1[3-9]\d{9}$/
 
 export const userFormSchema = z.object({
