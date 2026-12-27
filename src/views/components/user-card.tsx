@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { type UserInfo } from '@/store/local'
+import type { UserInfo } from '@/lib/type'
 import { sexMap, educationMap } from '@/utils/base'
 import styles from '@/assets/user-card.module.scss'
 

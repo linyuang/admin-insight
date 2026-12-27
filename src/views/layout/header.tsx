@@ -1,28 +1,61 @@
-import Switch from '@/views/components/switch';
-import styles from '@/assets/header.module.scss';
-import { useTheme } from '@/views/layout/container';
+import { useMatches } from "react-router"
+import { useEffect, Fragment } from "react"
+import {
+  Breadcrumb,
+  BreadcrumbItem,
+  BreadcrumbLink,
+  BreadcrumbList,
+  BreadcrumbPage,
+  BreadcrumbSeparator,
+} from "@/components/ui/breadcrumb"
+import { isRouteHandle } from "@/lib/type"
 
-interface HeaderProps {
-  className?: string;
+interface BreadcrumbItem {
+  pathname: string
+  breadcrumb: string
 }
 
-export default function Header({ className }: HeaderProps) {
-  const { theme, setTheme } = useTheme();
-  const handleChange = (checked: boolean) => {
-    if (checked) {
-      setTheme('light');
-    } else {
-      setTheme('dark');
+export default function Header() {
+  const matches = useMatches()
+
+  useEffect(() => {
+    const handle = matches[matches.length - 1]?.handle
+    if (isRouteHandle(handle) && handle.title) {
+      document.title = handle.title
     }
-  }
-  const headerClassName = [styles.header]
-  if (className) {
-    headerClassName.push(className)
-  }
+  }, [matches])
+
+  const breadcrumbData = matches.reduce<BreadcrumbItem[]>((acc, match) => {
+    if (isRouteHandle(match.handle) && match.handle.breadcrumb) {
+      acc.push({
+        pathname: match.pathname,
+        breadcrumb: match.handle.breadcrumb,
+      })
+    }
+    return acc
+  }, [])
+
   return (
-    <div className={headerClassName.join(' ')}>
-      <h1>Header</h1>
-      <Switch checked={theme === 'light'} onChange={handleChange}></Switch>
-    </div>
+    <Breadcrumb>
+      <BreadcrumbList>
+        {
+          breadcrumbData.slice(0, -1).map(item => {
+            return (
+              <Fragment key={item.pathname}>
+                <BreadcrumbItem>
+                  <BreadcrumbLink render={<a href={item.pathname} />}>{item.breadcrumb}</BreadcrumbLink>
+                </BreadcrumbItem>
+                <BreadcrumbSeparator />
+              </Fragment>
+            )
+          })
+        }
+        {
+          <BreadcrumbItem>
+            <BreadcrumbPage>{breadcrumbData.slice(-1)[0].breadcrumb}</BreadcrumbPage>
+          </BreadcrumbItem>
+        }
+      </BreadcrumbList>
+    </Breadcrumb>
   )
 }

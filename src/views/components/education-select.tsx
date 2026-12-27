@@ -1,6 +1,6 @@
 import DiySelect from "@/components/diy-select";
 import { educationMap } from "@/utils/base";
-import { type Education } from "@/store/local";
+import type { Education } from "@/lib/type";
 
 interface EducationSelectProps {
   value: Education;

@@ -1,4 +1,4 @@
-import type { Sex, Education, NullableRecord } from '@/store/local'
+import type { Sex, Education, NullableRecord } from '@/lib/type'
 
 export const sexMap: NullableRecord<Sex, string> = {
   0: '男',

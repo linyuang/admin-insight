@@ -2,6 +2,17 @@ import { useNavigate, useParams } from 'react-router'
 import { useUserStore } from '@/store/local'
 import UserForm, { type UserFormValues } from '@/views/components/user-form'
 
+export const EditUserRouterConfig = {
+  path: '/users/:id/edit',
+  Component: EditUser,
+  handle: {
+    title: 'Edit User',
+    breadcrumb: 'Edit User',
+  }
+}
+
+
+
 export default function EditUser() {
   const { id } = useParams()
   const navigate = useNavigate()

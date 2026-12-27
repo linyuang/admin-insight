@@ -1,46 +1,26 @@
 import { createBrowserRouter } from 'react-router'
-import App from '@/App.tsx'
-import Home from '@/views/home.tsx'
-import Dashboard from '@/views/dashboard.tsx'
-import Login from '@/views/login.tsx'
-import Users from '@/views/users.tsx'
-import UserDetail from '@/views/user-detail.tsx'
-import AddUser from '@/views/add-user.tsx'
-import EditUser from '@/views/edit-user.tsx'
+import { AppRouterConfig } from '@/App.tsx'
+import { HomeRouterConfig } from '@/views/home.tsx'
+import { DashboardRouterConfig } from '@/views/dashboard.tsx'
+import { LoginRouterConfig } from '@/views/login.tsx'
+import { UsersRouterConfig } from '@/views/users.tsx'
+import { UserDetailRouterConfig } from '@/views/user-detail.tsx'
+import { AddUserRouterConfig } from '@/views/add-user.tsx'
+import { EditUserRouterConfig } from '@/views/edit-user.tsx'
 
-export const router = createBrowserRouter([
+export const configs = [
   {
-    path: '/',
-    Component: App,
+    ...AppRouterConfig,
     children: [
-      {
-        index: true,
-        Component: Home,
-      },
-      {
-        path: '/dashboard',
-        Component: Dashboard,
-      },
-      {
-        path: '/login',
-        Component: Login,
-      },
-      {
-        path: '/users',
-        Component: Users,
-      },
-      {
-        path: '/users/:id/edit',
-        Component: EditUser,
-      },
-      {
-        path: '/users/:id',
-        Component: UserDetail,
-      },
-      {
-        path: '/add-user',
-        Component: AddUser,
-      }
+      HomeRouterConfig,
+      DashboardRouterConfig,
+      LoginRouterConfig,
+      UsersRouterConfig,
+      EditUserRouterConfig,
+      UserDetailRouterConfig,
+      AddUserRouterConfig
     ],
   },
-])
+]
+
+export const router = createBrowserRouter(configs)

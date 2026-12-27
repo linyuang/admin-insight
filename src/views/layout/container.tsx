@@ -1,10 +1,9 @@
 
 import type { ReactNode } from 'react'
 import { createContext, useEffect, useContext, useState } from 'react'
-import { useGlobalStore } from '@/store/global';
-import styles from '@/assets/container.module.scss';
+import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar"
+import { AppSidebar } from "@/components/app-sidebar"
 import Header from './header'
-import Menu from './menu'
 
 interface ContainerProps {
   children: ReactNode;
@@ -30,8 +29,8 @@ export const useTheme = () => {
   return context
 }
 
+
 export default function Container({ children }: ContainerProps) {
-  const { isCollapsed, setIsCollapsed } = useGlobalStore();
   const [theme, setTheme] = useState<Theme>('system')
 
   const provider = {
@@ -51,20 +50,16 @@ export default function Container({ children }: ContainerProps) {
 
   return (
     <ThemeContext value={provider}>
-      <div className={styles.container}>
-        <Header className={styles.header} />
-        <div className={styles.main}>
-          <Menu />
-          <div className={styles.children}>
-            {children}
-            <div
-              className={`${styles.collapsed} hover:bg-sky-700`}
-              onClick={() => setIsCollapsed(!isCollapsed)}>
-              <span>{isCollapsed ? '展开' : '收起'}</span>
-            </div>
+      <SidebarProvider>
+        <AppSidebar />
+        <main className="w-full flex-1">
+          <div className='flex flex-row items-center'>
+            <SidebarTrigger className='mr-4' />
+            <Header />
           </div>
-        </ div>
-      </div>
+          {children}
+        </main>
+      </SidebarProvider>
     </ThemeContext>
   )
 }

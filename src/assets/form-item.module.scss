@@ -4,27 +4,6 @@ $errorLineHeight: 18px;
   display: flex;
   flex-direction: row;
   gap: 6px;
-
-  :global(input[type='text']),
-  :global(input[type='number']),
-  :global(input[type='email']),
-  :global(input[type='tel']),
-  :global(select) {
-    padding: 8px 12px;
-    font-size: 14px;
-    border: 1px solid var(--border);
-    border-radius: 6px;
-    background-color: var(--bg);
-    outline: none;
-    transition: border-color .2s;
-  }
-
-  :global(input:hover),
-  :global(input:focus),
-  :global(select:hover),
-  :global(select:focus) {
-    border-color: #2196F3;
-  }
 }
 
 .label {

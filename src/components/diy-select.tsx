@@ -1,6 +1,11 @@
-// 下拉选组件
-import { type ChangeEvent } from 'react'
-import styles from '@/assets/select.module.scss'
+// 基于 shadcn Select（@base-ui/react）封装的下拉组件
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
 
 interface SelectOption<T> {
   label: string
@@ -25,20 +30,28 @@ interface SelectProps<T> {
   className?: string
 }
 
+// base-ui Select 用 null 表示「未选中」，而性别/学历需要把 null 当作一个可选项（未知）。
+// 因此用哨兵字符串作为 null 值选项在组件内的内部 key，选中（或回显）时再转回真实值。
+const NULL_VALUE = "__diy_select_null__"
+
 export default function DiySelect<T>({
   options,
   value,
   onChange,
-  placeholder = '请选择',
+  placeholder = "请选择",
   disabled = false,
   name,
   className,
 }: SelectProps<T>) {
-  const current = value === null || value === undefined ? '' : String(value)
-  const keys = options.map((option) => String(option.value))
+  // value 为 null 时表示未选中，SelectValue 会渲染 placeholder
+  const current = value === null || value === undefined ? null : String(value)
 
-  const handleChange = (event: ChangeEvent<HTMLSelectElement>) => {
-    const key = event.target.value
+  const handleChange = (next: unknown) => {
+    const key = String(next)
+    if (key === NULL_VALUE) {
+      onChange(null as T)
+      return
+    }
     const option = options.find((item) => String(item.value) === key)
     if (option) {
       onChange(option.value)
@@ -46,27 +59,21 @@ export default function DiySelect<T>({
   }
 
   return (
-    <select
-      name={name}
-      className={className ? `${styles.select} ${className}` : styles.select}
-      value={current}
-      onChange={handleChange}
-      disabled={disabled}
-    >
-      {!keys.includes(current) && (
-        <option value="" disabled hidden>
-          {placeholder}
-        </option>
-      )}
-      {options.map((option) => (
-        <option
-          key={String(option.value)}
-          value={String(option.value)}
-          disabled={option.disabled}
-        >
-          {option.label}
-        </option>
-      ))}
-    </select>
+    <Select name={name} value={current} onValueChange={handleChange} disabled={disabled}>
+      <SelectTrigger className={className ? `w-full ${className}` : "w-full"}>
+        <SelectValue placeholder={placeholder} />
+      </SelectTrigger>
+      <SelectContent>
+        {options.map((option) => (
+          <SelectItem
+            key={String(option.value)}
+            value={option.value === null || option.value === undefined ? NULL_VALUE : String(option.value)}
+            disabled={option.disabled}
+          >
+            {option.label}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
   )
 }

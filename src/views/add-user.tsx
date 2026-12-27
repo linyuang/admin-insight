@@ -1,6 +1,15 @@
 import { useNavigate } from 'react-router'
 import UserForm, { type UserFormValues } from '@/views/components/user-form'
 
+export const AddUserRouterConfig = {
+  path: '/add-user',
+  Component: AddUser,
+  handle: {
+    title: 'Add User',
+    breadcrumb: 'Add User',
+  }
+}
+
 export default function AddUser() {
   const navigate = useNavigate()
 

@@ -23,9 +23,8 @@
     "noFallthroughCasesInSwitch": true,
 
     /* 别名 */
-    "baseUrl": ".",
     "paths": {
-      "@/*": ["src/*"]
+      "@/*": ["./src/*"]
     }
   },
   "include": ["src"]

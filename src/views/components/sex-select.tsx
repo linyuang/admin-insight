@@ -1,6 +1,6 @@
 import DiySelect from "@/components/diy-select";
 import { sexMap } from "@/utils/base";
-import { type Sex } from "@/store/local";
+import type { Sex } from "@/lib/type";
 
 interface SexSelectProps {
   value: Sex;

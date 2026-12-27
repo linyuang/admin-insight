@@ -1,7 +1,8 @@
 import { http, HttpResponse } from 'msw'
 import type { PathParams } from 'msw'
 import { useUserStore } from '@/store/local'
-import type { UserInfo } from '@/store/local'
+import type { UserInfo } from '@/lib/type'
+import { userFormSchema } from '@/lib/user-schema'
 import { getRandomId } from '@/utils/method'
 import * as z from "zod/mini";
 
@@ -35,13 +36,7 @@ const listQuerySchema = z.object({
   size: z.coerce.number().check(z.int()).check(z.gte(1)).check(z.lte(100)),
 })
 
-export interface UsersResponse {
-  searchKey: string
-  users: UserInfo[]
-  page: number
-  size: number
-  total: number
-}
+
 
 export const handlers = [
   http.get('/api/users', async ({ request }) => {
@@ -79,10 +74,20 @@ export const handlers = [
     })
   }),
   http.post<PathParams, UserInfo>('/api/users/add', async ({ request }) => {
-    const user = await request.json()
-    user.id = getRandomId()
-    const now = new Date().toISOString()
-    user.createTime = now
+    const rawUser = await request.json()
+    // 新增与修改共用同一套表单校验规则（与前端 zodResolver 一致）
+    const result = userFormSchema.safeParse(rawUser)
+    if (!result.success) {
+      return HttpResponse.json(
+        { message: '用户信息不合法', errors: z.flattenError(result.error) },
+        { status: 400 }
+      )
+    }
+    const user: UserInfo = {
+      ...result.data,
+      id: getRandomId(),
+      createTime: new Date().toISOString(),
+    }
     useUserStore.getState().addUser(user)
     return HttpResponse.json(user)
   }),
@@ -101,8 +106,21 @@ export const handlers = [
       return HttpResponse.json({ message: 'id 参数不合法' }, { status: 400 })
     }
     const { id } = result.data
-    const user = await request.json()
-    useUserStore.getState().updateUser({ ...user, id })
+    const rawUser = await request.json()
+    // 与新增接口共用同一套校验规则（与前端 zodResolver 一致）
+    const userResult = userFormSchema.safeParse(rawUser)
+    if (!userResult.success) {
+      return HttpResponse.json(
+        { message: '用户信息不合法', errors: z.flattenError(userResult.error) },
+        { status: 400 }
+      )
+    }
+    // 以原记录为基底回填，保留 createTime 等字段
+    const existingUser = useUserStore.getState().users.find((user) => user.id === id)
+    const user: UserInfo = existingUser
+      ? { ...existingUser, ...userResult.data, id }
+      : { ...userResult.data, id, createTime: new Date().toISOString() }
+    useUserStore.getState().updateUser(user)
     return HttpResponse.json({ id })
   }),
 ]
