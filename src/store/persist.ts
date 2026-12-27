@@ -1,5 +1,4 @@
 import type { UserInfo } from '@/lib/type';
-import type { LoginValues } from '@/lib/login-schema';
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import { storage } from './persist-storage';
@@ -19,7 +18,8 @@ interface LoginInfo {
 type LoginInfos = Record<UserInfo['id'], LoginInfo>
 export interface LoginState {
   loginInfos: LoginInfos,
-  setLogin: (login: LoginValues) => void
+  setLogin: (user: UserInfo) => void,
+  setLogout: (id: UserInfo['id']) => void
 }
 
 export interface PersistState extends UserState, LoginState { };
