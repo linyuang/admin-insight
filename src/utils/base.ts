@@ -1,4 +1,4 @@
-import type { Sex, Education, NullableRecord } from '@/lib/type'
+import type { Sex, Education, Role, UserStatus, NullableRecord } from '@/lib/type'
 
 export const sexMap: NullableRecord<Sex, string> = {
   0: '男',
@@ -16,6 +16,17 @@ export const educationMap: NullableRecord<Education, string> = {
   6: '博士',
   7: '其他',
   null: '未知',
+}
+
+export const roleMap: Record<Role, string> = {
+  admin: '管理员',
+  editor: '编辑',
+  viewer: '查看者',
+}
+
+export const statusMap: Record<UserStatus, string> = {
+  active: '启用',
+  disabled: '禁用',
 }
 
 export const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/

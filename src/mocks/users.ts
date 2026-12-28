@@ -1,9 +1,8 @@
 import { http, HttpResponse } from 'msw'
-import type { PathParams } from 'msw'
 import type { UserInfo } from '@/lib/type'
 import { userFormSchema } from '@/lib/user-schema'
 import { getRandomId } from '@/utils/method'
-import * as z from "zod/mini";
+import * as z from 'zod/mini'
 import { useAppStore, waitForHydration } from '@/store/persist'
 
 // 路径参数 :id 校验
@@ -19,9 +18,7 @@ const listQuerySchema = z.object({
   size: z.coerce.number().check(z.int()).check(z.gte(1)).check(z.lte(100)),
 })
 
-
-
-export const handlers = [
+export const userHandlers = [
   http.get('/api/users', async ({ request }) => {
     const url = new URL(request.url)
     // 先给缺失参数补默认值，再统一交给 zod 校验取值
@@ -68,9 +65,9 @@ export const handlers = [
     }
     return HttpResponse.json(user)
   }),
-  http.post<PathParams, UserInfo>('/api/users/add', async ({ request }) => {
+  http.post('/api/users/add', async ({ request }) => {
     const rawUser = await request.json()
-    // 新增与修改共用同一套表单校验规则（与前端 zodResolver 一致）
+    // 新增与修改共用同一套校验规则（与前端 zodResolver 一致），覆盖由客户端提供/维护的 UserInfo 字段
     const result = userFormSchema.safeParse(rawUser)
     if (!result.success) {
       return HttpResponse.json(
@@ -80,6 +77,7 @@ export const handlers = [
     }
     const user: UserInfo = {
       ...result.data,
+      // id/createTime 由系统生成，不参与校验（updateTime 由 updateUser 生成）
       id: getRandomId(),
       createTime: new Date().toISOString(),
     }
@@ -95,14 +93,14 @@ export const handlers = [
     useAppStore.getState().deleteUser(id)
     return HttpResponse.json({ id })
   }),
-  http.put<PathParams, UserInfo>('/api/users/update/:id', async ({ request, params }) => {
+  http.put('/api/users/:id', async ({ request, params }) => {
     const result = idSchema.safeParse(params)
     if (!result.success) {
       return HttpResponse.json({ message: 'id 参数不合法' }, { status: 400 })
     }
     const { id } = result.data
     const rawUser = await request.json()
-    // 与新增接口共用同一套校验规则（与前端 zodResolver 一致）
+    // 与新增接口共用同一套校验规则（与前端 zodResolver 一致），覆盖由客户端提供/维护的 UserInfo 字段
     const userResult = userFormSchema.safeParse(rawUser)
     if (!userResult.success) {
       return HttpResponse.json(
@@ -110,7 +108,7 @@ export const handlers = [
         { status: 400 }
       )
     }
-    // 以原记录为基底回填，保留 createTime 等字段
+    // 以原记录为基底回填，保留 createTime 等系统字段；updateTime 由 store 内的 updateUser 统一生成
     const existingUser = useAppStore.getState().users.find((user) => user.id === id)
     const user: UserInfo = existingUser
       ? { ...existingUser, ...userResult.data, id }

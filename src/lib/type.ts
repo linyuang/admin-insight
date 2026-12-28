@@ -3,6 +3,9 @@ interface RouteHandle {
   breadcrumb?: string
 }
 
+export type Role = 'admin' | 'editor' | 'viewer';
+export type UserStatus = 'active' | 'disabled';
+
 export function isRouteHandle(handle: unknown): handle is RouteHandle {
   return typeof handle === "object" && handle !== null && "title" in handle
 }
@@ -21,13 +24,21 @@ export interface UserInfo {
   sex: Sex;
   education: Education;
   job: string;
-  introduction: string;
   phone: string;
   address: string;
   wechat: string;
   id: string;
   createTime: string;
   updateTime?: string;
+
+  role: Role;
+  status: UserStatus;
+  dept: string;
+  joinedAt: string; // 加入工作时间
+  city: string;
+  bio: string; // 个人简介
+  tags: string[];
+  avatar: string; // 头像
 }
 
 export interface UsersResponse {
@@ -36,4 +47,31 @@ export interface UsersResponse {
   page: number
   size: number
   total: number
+}
+
+export interface PageResult<T> {
+  items: T[];
+  total: number;
+  page: number;
+  pageSize: number
+}
+export interface Metric {
+  key: string;
+  label: string;
+  value: number;
+  delta: number
+}   // delta 为环比，可正负
+export interface TrendPoint {
+  date: string;
+  value: number
+}
+export interface ChannelSlice {
+  name: string;
+  value: number
+}
+export interface UserLog {
+  id: string;
+  userId: string;
+  action: string;
+  at: string
 }
