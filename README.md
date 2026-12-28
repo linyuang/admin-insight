@@ -1,6 +1,11 @@
 # Admin Insight
 
-一个基于 React 的后台管理练习项目，覆盖了路由、数据请求、状态管理、接口 Mock、表单验证与本地持久化等现代前端常见工程组合。其中用户数据基于 zustand + idb-keyval 持久化到 IndexedDB，MSW Mock 基于该持久化 store 实现了用户增删改查（CRUD）的完整链路，并通过 react-hook-form + zod 演示了表单状态管理与提交数据校验。
+一个基于 React 的后台管理练习项目，覆盖了路由、数据请求、状态管理、接口 Mock、表单验证、登录鉴权、UI 组件与本地持久化等现代前端常见工程组合。
+
+- **用户数据**：基于 zustand（用户 / 登录分片）+ idb-keyval 持久化到 IndexedDB，MSW Mock 直接读写该持久化 store，实现了用户增删改查（CRUD）与分页的完整链路；
+- **表单校验**：react-hook-form + zod，且校验规则（`zod/mini`）在前端表单与 mock 接口入参之间复用；
+- **登录鉴权**：MSW 模拟登录接口与 Cookie 登录态，路由 middleware 实现登录拦截与登录后重定向；
+- **UI 与样式**：Tailwind CSS 4 + shadcn/ui（Base UI 风格），明 / 暗主题通过 Context + useState 管理。
 
 ## 技术栈
 
@@ -8,12 +13,13 @@
 | --- | --- |
 | 框架 | React 19 + TypeScript |
 | 构建 | Vite 8 |
-| 路由 | react-router 8（`createBrowserRouter`） |
+| 路由 | react-router 8（`createBrowserRouter` + 路由 `middleware` 鉴权） |
 | 服务端状态 | @tanstack/react-query |
-| 客户端状态 | zustand（`persist` 中间件持久化） |
-| 表单方案 | react-hook-form（表单状态与校验）+ zod（数据校验） |
+| 客户端状态 | zustand（`persist` 中间件持久化，用户 / 登录分片 `slices`） |
+| 表单方案 | react-hook-form（表单状态与校验）+ zod（数据校验，`zod/mini`） |
 | 本地持久化 | idb-keyval（IndexedDB 封装） |
-| 样式 | Sass（SCSS Modules） |
+| UI 组件 | shadcn/ui（base-nova 风格，基于 @base-ui/react）+ lucide-react 图标 |
+| 样式方案 | Tailwind CSS 4 + CSS 变量主题，部分遗留页面样式使用 Sass（SCSS Modules） |
 | 接口 Mock | MSW（Mock Service Worker） |
 
 ## 快速开始
@@ -40,50 +46,89 @@ pnpm dev
 
 ```
 src/
-├── assets/            # SCSS Modules（容器、页头、菜单、开关、表单、用户卡片等样式）
+├── assets/            # SCSS Modules（用户卡片、表单、用户列表等遗留页面样式）
+├── components/
+│   ├── ui/            # shadcn/ui 组件（button、table、dialog、select、pagination、sidebar 等）
+│   ├── app-sidebar.tsx# 侧边栏，基于路由配置（handle.breadcrumb）自动生成菜单
+│   ├── form-item.tsx  # 通用表单字段（label + 控件 + 错误提示）
+│   └── diy-select.tsx # 受控下拉（性别 / 学历选择）
+├── hooks/
+│   └── use-mobile.ts  # 移动端断点判断（用于响应式 sidebar）
+├── lib/
+│   ├── type.ts        # 通用类型与守卫（RouteHandle、UserInfo、Sex、Education 等）
+│   ├── user-schema.ts # 用户表单校验 schema（前端表单与 mock 接口共用）
+│   ├── login-schema.ts# 登录表单校验 schema
+│   └── utils.ts       # shadcn 的 cn 工具
 ├── mocks/
-│   ├── handler.ts     # MSW 请求处理器（用户 CRUD、参数校验等 mock 接口）
+│   ├── handler.ts     # MSW 用户 CRUD handler（zod 入参校验 + 分页）
+│   ├── login.ts       # MSW 登录 / 登录态 / 登出 handler
 │   └── index.ts       # setupWorker 创建并导出 worker 实例
-├── components/        # 通用组件：form-item（表单字段与错误提示）、diy-select（受控下拉）
 ├── store/
-│   ├── global.ts      # 全局状态（zustand）
-│   ├── local.ts       # 本地状态示例（计数器）+ 用户 store（useUserStore，persist 到 IndexedDB）
-│   └── todo.ts        # Todo 列表状态（增删改逻辑）
+│   ├── persist.ts     # useAppStore：合并用户 / 登录分片，persist 到 IndexedDB，导出 waitForHydration
+│   ├── persist-slices/ # 分片定义：user（用户 CRUD）、login（登录信息）
+│   ├── persist-storage.ts # 基于 idb-keyval 实现的 Storage 适配器
+│   └── global.ts      # 全局 loading 状态（useGlobalStore）
 ├── utils/
-│   ├── base.ts        # 性别 / 学历常量映射
+│   ├── base.ts        # 性别 / 学历 / 邮箱正则等常量映射
 │   └── method.ts      # 通用工具（如生成随机 id）
 ├── views/
-│   ├── layout/        # 布局组件：container / header / menu
-│   ├── components/    # 页面级组件：switch / sex-select / education-select / user-card
-│   ├── add-user.tsx   # 新增用户页（react-hook-form 表单）
+│   ├── layout/        # 容器：container（主题 + sidebar 布局）、header（面包屑 / 文档标题）
+│   ├── components/    # 页面级组件：user-form、diy-pagination、sex/education-select、user-card、switch
+│   ├── home.tsx       # 首页（index 路由）
 │   ├── dashboard.tsx  # 仪表盘页
-│   ├── home.tsx       # 首页
-│   ├── login.tsx      # 登录页
-│   ├── users.tsx      # 用户列表页（UserCard 列表）
-│   └── user-detail.tsx# 用户详情页
-├── App.tsx            # 应用根组件，挂载 QueryClientProvider 与布局
+│   ├── login.tsx      # 登录页（react-hook-form + zod）
+│   ├── users.tsx      # 用户列表页（表格 + 分页 + 搜索 + 批量选择 / 删除）
+│   ├── user-detail.tsx# 用户详情页
+│   ├── add-user.tsx   # 新增用户页
+│   └── edit-user.tsx  # 编辑用户页
+├── App.tsx            # 应用根组件：QueryClientProvider + 布局 + 登录拦截 middleware
+├── router.ts          # 汇总各页面导出的 RouterConfig 生成路由
 ├── main.tsx           # 入口：启用 MSW mock 后渲染应用
-└── router.ts          # 路由表配置
+└── index.css          # Tailwind / shadcn 主题变量入口
 ```
 
 ## 路由
 
+> 每个页面组件均导出自身的 `XxxRouterConfig`（`path` / `Component` / `middleware` / `handle`），由 [router.ts](src/router.ts) 统一收集组装，便于逻辑内聚。`handle` 中的 `title`、`breadcrumb` 供页面标题与页头面包屑使用，侧边栏菜单也由此自动生成。
+
 | 路径 | 页面 |
 | --- | --- |
-| `/` | 首页 |
+| `/` | 首页（index） |
 | `/dashboard` | 仪表盘 |
 | `/login` | 登录页 |
-| `/users` | 用户列表 |
-| `/users/:id` | 用户详情（嵌套路由） |
+| `/users` | 用户列表（表格 + 搜索 + 分页 + 删除） |
+| `/users/:id` | 用户详情 |
+| `/users/:id/edit` | 编辑用户 |
 | `/add-user` | 新增用户 |
+
+## 登录拦截与鉴权
+
+在 [App.tsx](src/App.tsx) 的根路由上配置了登录拦截 middleware `checkLoginStatus`：
+
+- 访问非 `/login` 页面时，先请求 `/api/login/status` 校验登录态；
+- 未登录则 `replace('/login?redirect=<原路径>')` 重定向到登录页；
+- 登录成功后跳回 `redirect` 参数指向的页面（缺省回到 `/`）。
+
+登录态由 MSW 模拟：登录成功后写入 `token` Cookie（`POST /api/login`），`/api/login/status` 通过请求 Cookie 判断登录状态，`GET /api/logout` 登出并清除记录。
+
+## 明 / 暗主题
+
+主题由 [container.tsx](src/views/layout/container.tsx) 通过 Context + useState 管理和注入（提供 `useTheme`）：
+
+- 支持 `light` / `dark` / `system` 三种取值，选择持久化到 `localStorage.theme`；
+- 通过切换 `<html>` 元素上的 `dark` 类生效，`system` 模式跟随系统 `prefers-color-scheme`。
 
 ## 接口 Mock（MSW）
 
 项目使用 [MSW](https://mswjs.io/) 在浏览器端拦截请求并返回 mock 数据，开发阶段无需真实后端。
 
 - **启用时机**：仅开发环境。在 `src/main.tsx` 中通过 `enableMocking()` 判断 `import.meta.env.MODE === 'development'` 后动态引入并调用 `worker.start()`，保证 mock 就绪后再渲染应用。
-- **数据与持久化**：mock 接口直接读写 `useUserStore`（zustand）中的用户数据，该 store 通过 idb-keyval 持久化到 IndexedDB，刷新页面后数据不丢失。由于持久化是异步的，handler 在读取前会通过 `waitForHydration()` 等待 store 水合完成，避免拿到空数组。目前已实现 `/api/users`（查询）、`/api/users/add`（新增）、`/api/users/delete/:id`（删除）、`/api/users/update/:id`（更新）等 CRUD 接口，其中 id 参数使用 zod/mini 进行校验。
-- **新增 mock 接口**：在 `src/mocks/handler.ts` 中补充 handler，例如：
+- **数据与持久化**：mock 接口直接读写 `useAppStore`（zustand）中的用户数据，该 store 通过 idb-keyval 持久化到 IndexedDB，刷新页面后数据不丢失。由于持久化是异步的，handler 在读取前会通过 `waitForHydration()` 等待 store 水合完成，避免拿到空数组。
+- **已实现的接口**：
+  - 用户域（`src/mocks/handler.ts`）：`GET /api/users`（按 `searchKey` 模糊搜索 + `page/size` 分页）、`GET /api/users/:id`、`POST /api/users/add`、`PUT /api/users/update/:id`、`DELETE /api/users/delete/:id`；
+  - 登录域（`src/mocks/login.ts`）：`POST /api/login`（校验账号存在并写入登录状态与 Cookie）、`GET /api/login/status`（校验 Cookie）、`GET /api/logout`。
+- **参数校验**：列表查询参数（`searchKey/page/size`）与路径参数 `:id` 均使用 `zod/mini` 校验并返回明确错误；表单类接口（新增 / 修改 / 登录）复用与前端 `zodResolver` 一致的 schema，保证前后端校验规则统一（`lib/user-schema.ts`、`lib/login-schema.ts`）。
+- **新增 mock 接口**：在对应 handler 文件中补充 handler，例如：
 
   ```ts
   http.get('/api/xxx', ({ request }) => {
@@ -98,5 +143,5 @@ src/
 `@` 指向 `src/`，配置于 `vite.config.ts`（`resolve.alias`）并同步在 `tsconfig.app.json` 的 `paths` 中，可在代码中直接使用：
 
 ```ts
-import { useTodoStore } from '@/store/todo'
+import { useAppStore } from '@/store/persist'
 ```
