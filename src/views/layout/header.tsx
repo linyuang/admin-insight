@@ -1,61 +1,53 @@
-import { useMatches } from "react-router"
-import { useEffect, Fragment } from "react"
+import { SidebarTrigger } from "@/components/ui/sidebar"
+import { useGlobalStore } from "@/store/global"
+import { Button } from "@/components/ui/button"
+import { LogOutIcon } from "lucide-react"
+import { useNavigate } from "react-router"
+import DiyBreadcrumb from '../components/diy-breadcrumb';
 import {
-  Breadcrumb,
-  BreadcrumbItem,
-  BreadcrumbLink,
-  BreadcrumbList,
-  BreadcrumbPage,
-  BreadcrumbSeparator,
-} from "@/components/ui/breadcrumb"
-import { isRouteHandle } from "@/lib/type"
-
-interface BreadcrumbItem {
-  pathname: string
-  breadcrumb: string
-}
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip"
 
 export default function Header() {
-  const matches = useMatches()
+  const { userInfo } = useGlobalStore()
+  const navigate = useNavigate()
 
-  useEffect(() => {
-    const handle = matches[matches.length - 1]?.handle
-    if (isRouteHandle(handle) && handle.title) {
-      document.title = handle.title
+  // 退出请求
+  const logoutRequest = async () => {
+    const res = await fetch('/api/logout', { method: 'GET' })
+    if (res.ok) {
+      navigate('/login')
     }
-  }, [matches])
-
-  const breadcrumbData = matches.reduce<BreadcrumbItem[]>((acc, match) => {
-    if (isRouteHandle(match.handle) && match.handle.breadcrumb) {
-      acc.push({
-        pathname: match.pathname,
-        breadcrumb: match.handle.breadcrumb,
-      })
-    }
-    return acc
-  }, [])
+  }
 
   return (
-    <Breadcrumb>
-      <BreadcrumbList>
-        {
-          breadcrumbData.slice(0, -1).map(item => {
-            return (
-              <Fragment key={item.pathname}>
-                <BreadcrumbItem>
-                  <BreadcrumbLink render={<a href={item.pathname} />}>{item.breadcrumb}</BreadcrumbLink>
-                </BreadcrumbItem>
-                <BreadcrumbSeparator />
-              </Fragment>
-            )
-          })
-        }
-        {
-          <BreadcrumbItem>
-            <BreadcrumbPage>{breadcrumbData.slice(-1)[0].breadcrumb}</BreadcrumbPage>
-          </BreadcrumbItem>
-        }
-      </BreadcrumbList>
-    </Breadcrumb>
+    <>
+      <div className="flex items-center justify-between px-4 box-border border-be-black dark:border-be-white">
+        <SidebarTrigger className="cursor-pointer" />
+        <div className="flex justify-start items-center">
+          <div className="flex flex-col mr-4">
+            <span className="truncate font-medium">{userInfo?.name}</span>
+            <span className="truncate text-xs text-muted-foreground">
+              {userInfo?.email}
+            </span>
+          </div>
+          <Tooltip>
+            <TooltipTrigger render={<Button
+              className="cursor-pointer"
+              variant="outline"
+              size="icon"
+              onClick={logoutRequest}>
+              <LogOutIcon />
+            </Button>} />
+            <TooltipContent>
+              <p>退出登录</p>
+            </TooltipContent>
+          </Tooltip>
+        </div>
+      </div>
+      <DiyBreadcrumb className="px-4" />
+    </>
   )
 }

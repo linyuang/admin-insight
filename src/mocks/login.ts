@@ -3,6 +3,8 @@ import { loginSchema } from '@/lib/login-schema'
 import * as z from "zod/mini";
 import { useAppStore, waitForHydration } from '@/store/persist'
 
+// 两个小时
+const LOGIN_EXPIRE_TIME = 2 * 60 * 60 * 1000
 
 export const loginHandlers = [
   http.post('/api/login', async ({ request }) => {
@@ -39,27 +41,47 @@ export const loginHandlers = [
   }),
   http.get('/api/login/status', async ({ cookies }) => {
     const { token } = cookies
-    console.log('cookies', cookies)
     if (!token) {
       return HttpResponse.json(
         { message: '未登录' },
         { status: 401 }
       )
     }
+    const loginInfos = useAppStore.getState().loginInfos
+    if (!loginInfos[token]) {
+      return HttpResponse.json(
+        { message: '未登录' },
+        {
+          status: 401,
+          headers: { 'Set-Cookie': 'token=; Path=/; SameSite=Strict; Max-Age=0' }
+        }
+      )
+    }
+    const { loginDate } = loginInfos[token]
+    if (Date.now() - new Date(loginDate).getTime() > LOGIN_EXPIRE_TIME) {
+      return HttpResponse.json(
+        { message: '登录过期' },
+        {
+          status: 401,
+          headers: { 'Set-Cookie': 'token=; Path=/; SameSite=Strict; Max-Age=0' }
+        }
+      )
+    }
+    const userInfo = useAppStore.getState().users.find((user) => user.id === token)
     return HttpResponse.json(
-      { message: '已登录' },
+      { data: userInfo, message: '已登录' },
       { status: 200 }
     )
   }),
-  http.get('/api/logout', async ({ request }) => {
-    const userId = request.headers.get('token')
-    if (!userId) {
+  http.get('/api/logout', async ({ cookies }) => {
+    const { token } = cookies
+    if (!token) {
       return HttpResponse.json(
         { message: '未登录' },
         { status: 401 }
       )
     }
-    useAppStore.getState().setLogout(userId)
+    useAppStore.getState().setLogout(token)
     return HttpResponse.json(
       { message: '退出登录成功' },
       { status: 200 }
