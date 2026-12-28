@@ -27,7 +27,7 @@ export default function EditUser() {
     return <p>用户不存在</p>
   }
   const submitFn = async (data: UserFormValues) => {
-    const res = await fetch(`/api/users/update/${id}`, {
+    const res = await fetch(`/api/users/${id}`, {
       method: 'PUT',
       body: JSON.stringify(data),
     })

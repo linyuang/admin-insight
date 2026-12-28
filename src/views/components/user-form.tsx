@@ -5,6 +5,9 @@ import { userFormSchema, type UserFormValues } from '@/lib/user-schema'
 import FormItem from '@/components/form-item'
 import SexSelect from '@/views/components/sex-select'
 import EducationSelect from '@/views/components/education-select'
+import RoleSelect from '@/views/components/role-select'
+import StatusSelect from '@/views/components/status-select'
+import DatePicker from '@/views/components/date-picker'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import styles from '@/assets/add-user.module.scss'
@@ -18,6 +21,19 @@ interface UserFormProps {
   onSuccess?: () => void
 }
 
+// 新建场景下的初始值：必填但较通用的字段（角色/状态/入职时间/标签）给默认值，
+// 避免用户漏选时 schema 校验不通过；编辑时会用传入的 defaultValues 覆盖。
+function buildBaseDefaultValues() {
+  return {
+    sex: null,
+    education: null,
+    role: 'viewer' as const,
+    status: 'active' as const,
+    joinedAt: new Date().toISOString().slice(0, 10),
+    tags: [] as string[],
+  }
+}
+
 export default function UserForm({ defaultValues, submitText = '提交', submitFn, onSuccess }: UserFormProps) {
   const {
     register,
@@ -28,7 +44,7 @@ export default function UserForm({ defaultValues, submitText = '提交', submitF
   } = useForm<UserFormValues>({
     resolver: zodResolver(userFormSchema),
     mode: 'onTouched',
-    defaultValues: { sex: null, education: null, ...defaultValues },
+    defaultValues: { ...buildBaseDefaultValues(), ...defaultValues },
   })
 
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; text: string }>()
@@ -36,7 +52,7 @@ export default function UserForm({ defaultValues, submitText = '提交', submitF
   // 编辑场景下默认值是异步水合后传入的，需要手动重置表单
   useEffect(() => {
     if (defaultValues) {
-      reset({ sex: null, education: null, ...defaultValues })
+      reset({ ...buildBaseDefaultValues(), ...defaultValues })
     }
   }, [defaultValues, reset])
 
@@ -94,14 +110,58 @@ export default function UserForm({ defaultValues, submitText = '提交', submitF
       <FormItem label="工作单位" field="job" control={control}>
         <Input type="text" aria-invalid={!!errors.job} {...register('job')} />
       </FormItem>
-      <FormItem label="介绍" field="introduction" control={control}>
-        <Input type="text" aria-invalid={!!errors.introduction} {...register('introduction')} />
+      <FormItem label="介绍" field="bio" control={control}>
+        <Input type="text" aria-invalid={!!errors.bio} {...register('bio')} />
       </FormItem>
       <FormItem label="地址" field="address" control={control}>
         <Input type="text" aria-invalid={!!errors.address} {...register('address')} />
       </FormItem>
       <FormItem label="微信号" field="wechat" control={control}>
         <Input type="text" aria-invalid={!!errors.wechat} {...register('wechat')} />
+      </FormItem>
+      <FormItem label="角色" field="role" control={control}>
+        <Controller
+          name="role"
+          control={control}
+          render={({ field }) => <RoleSelect value={field.value} onChange={field.onChange} />}
+        />
+      </FormItem>
+      <FormItem label="状态" field="status" control={control}>
+        <Controller
+          name="status"
+          control={control}
+          render={({ field }) => <StatusSelect value={field.value} onChange={field.onChange} />}
+        />
+      </FormItem>
+      <FormItem label="部门" field="dept" control={control}>
+        <Input type="text" aria-invalid={!!errors.dept} {...register('dept')} />
+      </FormItem>
+      <FormItem label="入职时间" field="joinedAt" control={control}>
+        <Controller
+          name="joinedAt"
+          control={control}
+          render={({ field }) => <DatePicker value={field.value} onChange={field.onChange} />}
+        />
+      </FormItem>
+      <FormItem label="城市" field="city" control={control}>
+        <Input type="text" aria-invalid={!!errors.city} {...register('city')} />
+      </FormItem>
+      <FormItem label="标签" field="tags" control={control}>
+        <Input
+          type="text"
+          placeholder="多个标签用英文逗号分隔"
+          aria-invalid={!!errors.tags}
+          {...register('tags', {
+            setValueAs: (value) =>
+              String(value)
+                .split(',')
+                .map((item) => item.trim())
+                .filter((item) => item !== ''),
+          })}
+        />
+      </FormItem>
+      <FormItem label="头像地址" field="avatar" control={control}>
+        <Input type="text" aria-invalid={!!errors.avatar} {...register('avatar')} />
       </FormItem>
 
       {feedback && (
