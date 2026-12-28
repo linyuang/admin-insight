@@ -12,7 +12,6 @@ import {
   SidebarMenuSubButton
 } from "@/components/ui/sidebar"
 import { Link, type RouteObject } from "react-router"
-import { isRouteHandle } from "@/lib/type"
 import { configs } from "@/router"
 
 function menuRender(configs: RouteObject[]) {
