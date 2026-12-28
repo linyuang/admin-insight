@@ -3,8 +3,8 @@
 一个基于 React 的后台管理练习项目，覆盖了路由、数据请求、状态管理、接口 Mock、表单验证、登录鉴权、UI 组件与本地持久化等现代前端常见工程组合。
 
 - **用户数据**：基于 zustand（用户 / 登录分片）+ idb-keyval 持久化到 IndexedDB，MSW Mock 直接读写该持久化 store，实现了用户增删改查（CRUD）与分页的完整链路；
-- **表单校验**：react-hook-form + zod，且校验规则（`zod/mini`）在前端表单与 mock 接口入参之间复用；
-- **登录鉴权**：MSW 模拟登录接口与 Cookie 登录态，路由 middleware 实现登录拦截与登录后重定向；
+- **表单校验**：react-hook-form + zod，且校验规则（`zod/mini`）在前端表单与 mock 接口入参之间复用；`id` / `createTime` / `updateTime` 为服务端生成的系统字段，不参与表单与接口校验；
+- **登录鉴权**：MSW 模拟登录接口与 Cookie 登录态（token 有效期 2 小时），登录状态经 react-query 缓存，路由 middleware 实现登录拦截与登录后重定向；
 - **UI 与样式**：Tailwind CSS 4 + shadcn/ui（Base UI 风格），明 / 暗主题通过 Context + useState 管理。
 
 ## 技术栈
@@ -48,20 +48,20 @@ pnpm dev
 src/
 ├── assets/            # SCSS Modules（用户卡片、表单、用户列表等遗留页面样式）
 ├── components/
-│   ├── ui/            # shadcn/ui 组件（button、table、dialog、select、pagination、sidebar 等）
+│   ├── ui/            # shadcn/ui 组件（button、table、dialog、select、pagination、sidebar、calendar、popover 等）
 │   ├── app-sidebar.tsx# 侧边栏，基于路由配置（handle.breadcrumb）自动生成菜单
 │   ├── form-item.tsx  # 通用表单字段（label + 控件 + 错误提示）
 │   └── diy-select.tsx # 受控下拉（性别 / 学历选择）
 ├── hooks/
 │   └── use-mobile.ts  # 移动端断点判断（用于响应式 sidebar）
 ├── lib/
-│   ├── type.ts        # 通用类型与守卫（RouteHandle、UserInfo、Sex、Education 等）
-│   ├── user-schema.ts # 用户表单校验 schema（前端表单与 mock 接口共用）
+│   ├── type.ts        # 通用类型与守卫（RouteHandle、UserInfo、Sex、Education、Role、UserStatus、图表通用类型等）
+│   ├── user-schema.ts # 用户表单校验 schema（前端表单与 mock 接口共用，系统字段不校验）
 │   ├── login-schema.ts# 登录表单校验 schema
 │   └── utils.ts       # shadcn 的 cn 工具
 ├── mocks/
-│   ├── handler.ts     # MSW 用户 CRUD handler（zod 入参校验 + 分页）
-│   ├── login.ts       # MSW 登录 / 登录态 / 登出 handler
+│   ├── users.ts       # MSW 用户 CRUD handler（zod 入参校验 + 分页）
+│   ├── login.ts       # MSW 登录 / 登录态 / 登出 handler（token 校验 + 2 小时过期）
 │   └── index.ts       # setupWorker 创建并导出 worker 实例
 ├── store/
 │   ├── persist.ts     # useAppStore：合并用户 / 登录分片，persist 到 IndexedDB，导出 waitForHydration
@@ -69,18 +69,19 @@ src/
 │   ├── persist-storage.ts # 基于 idb-keyval 实现的 Storage 适配器
 │   └── global.ts      # 全局 loading 状态（useGlobalStore）
 ├── utils/
-│   ├── base.ts        # 性别 / 学历 / 邮箱正则等常量映射
+│   ├── base.ts        # 性别 / 学历 / 角色 / 状态 / 邮箱正则等常量映射
 │   └── method.ts      # 通用工具（如生成随机 id）
 ├── views/
 │   ├── layout/        # 容器：container（主题 + sidebar 布局）、header（面包屑 / 文档标题）
-│   ├── components/    # 页面级组件：user-form、diy-pagination、sex/education-select、user-card、switch
-│   ├── home.tsx       # 首页（index 路由）
+│   ├── components/    # 页面级组件：user-form、role/status-select、date-picker、diy-breadcrumb、diy-pagination、sex/education-select、switch
+│   ├── home.tsx       # 首页（/home 路由）
 │   ├── dashboard.tsx  # 仪表盘页
 │   ├── login.tsx      # 登录页（react-hook-form + zod）
 │   ├── users.tsx      # 用户列表页（表格 + 分页 + 搜索 + 批量选择 / 删除）
 │   ├── user-detail.tsx# 用户详情页
 │   ├── add-user.tsx   # 新增用户页
-│   └── edit-user.tsx  # 编辑用户页
+│   ├── edit-user.tsx  # 编辑用户页
+│   └── not-found.tsx  # 404 页面
 ├── App.tsx            # 应用根组件：QueryClientProvider + 布局 + 登录拦截 middleware
 ├── router.ts          # 汇总各页面导出的 RouterConfig 生成路由
 ├── main.tsx           # 入口：启用 MSW mock 后渲染应用
@@ -93,23 +94,25 @@ src/
 
 | 路径 | 页面 |
 | --- | --- |
-| `/` | 首页（index） |
+| `/` | 重定向：未登录 → `/login`，已登录 → `/dashboard` |
+| `/home` | 首页 |
 | `/dashboard` | 仪表盘 |
 | `/login` | 登录页 |
 | `/users` | 用户列表（表格 + 搜索 + 分页 + 删除） |
 | `/users/:id` | 用户详情 |
 | `/users/:id/edit` | 编辑用户 |
 | `/add-user` | 新增用户 |
+| `*` | 404 页面 |
 
 ## 登录拦截与鉴权
 
 在 [App.tsx](src/App.tsx) 的根路由上配置了登录拦截 middleware `checkLoginStatus`：
 
-- 访问非 `/login` 页面时，先请求 `/api/login/status` 校验登录态；
+- 访问非 `/login`、`/404` 页面时，先请求 `/api/login/status` 校验登录态（登录状态经 react-query 缓存 5 分钟，避免重复请求）；
 - 未登录则 `replace('/login?redirect=<原路径>')` 重定向到登录页；
-- 登录成功后跳回 `redirect` 参数指向的页面（缺省回到 `/`）。
+- 已登录访问 `/` 时重定向到 `/dashboard`；登录成功后跳回 `redirect` 参数指向的页面（缺省 `/dashboard`）。
 
-登录态由 MSW 模拟：登录成功后写入 `token` Cookie（`POST /api/login`），`/api/login/status` 通过请求 Cookie 判断登录状态，`GET /api/logout` 登出并清除记录。
+登录态由 MSW 模拟：登录成功后写入 `token` Cookie（`POST /api/login`），`/api/login/status` 校验 token 有效性（有效期 2 小时，过期或无效时清除 Cookie 并返回 401），`GET /api/logout` 登出并清除记录。页面头部 header 展示当前登录用户信息，并提供退出登录入口。
 
 ## 明 / 暗主题
 
