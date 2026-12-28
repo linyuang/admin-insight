@@ -1,6 +1,7 @@
 
+
 export const HomeRouterConfig = {
-  index: true,
+  path: '/home',
   Component: Home,
   handle: {
     title: 'Home',

@@ -1,7 +1,7 @@
 
 import type { ReactNode } from 'react'
 import { createContext, useEffect, useContext, useState } from 'react'
-import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar"
+import { SidebarProvider } from "@/components/ui/sidebar"
 import { AppSidebar } from "@/components/app-sidebar"
 import Header from './header'
 
@@ -53,11 +53,10 @@ export default function Container({ children }: ContainerProps) {
       <SidebarProvider>
         <AppSidebar />
         <main className="w-full flex-1">
-          <div className='flex flex-row items-center'>
-            <SidebarTrigger className='mr-4' />
-            <Header />
+          <Header />
+          <div className="px-4 box-border">
+            {children}
           </div>
-          {children}
         </main>
       </SidebarProvider>
     </ThemeContext>

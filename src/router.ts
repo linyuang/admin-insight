@@ -7,6 +7,7 @@ import { UsersRouterConfig } from '@/views/users.tsx'
 import { UserDetailRouterConfig } from '@/views/user-detail.tsx'
 import { AddUserRouterConfig } from '@/views/add-user.tsx'
 import { EditUserRouterConfig } from '@/views/edit-user.tsx'
+import { NotFoundRouterConfig } from '@/views/not-found.tsx'
 
 export const configs = [
   {
@@ -18,7 +19,8 @@ export const configs = [
       UsersRouterConfig,
       EditUserRouterConfig,
       UserDetailRouterConfig,
-      AddUserRouterConfig
+      AddUserRouterConfig,
+      NotFoundRouterConfig
     ],
   },
 ]
