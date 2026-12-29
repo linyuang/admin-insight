@@ -21,6 +21,7 @@
 | UI 组件 | shadcn/ui（base-nova 风格，基于 @base-ui/react）+ lucide-react 图标 |
 | 样式方案 | Tailwind CSS 4 + CSS 变量主题，部分遗留页面样式使用 Sass（SCSS Modules） |
 | 接口 Mock | MSW（Mock Service Worker） |
+| 代码质量 | ESLint（flat config，`@tanstack/eslint-plugin-query`）+ husky（pre-commit 钩子） |
 
 ## 快速开始
 
@@ -41,6 +42,14 @@ pnpm dev
 | `pnpm build` | 先执行 TypeScript 类型检查，再生成生产构建产物到 `dist/` |
 | `pnpm preview` | 本地预览生产构建产物 |
 | `pnpm lint` | 运行 ESLint 检查 |
+
+## 提交钩子（husky）
+
+项目通过 [husky](https://typicode.github.io/husky/) 在 `git commit` 前自动执行 ESLint 检查，lint 未通过（存在 error）时提交会被阻断，保证合入代码质量：
+
+- 钩子文件位于 [.husky/pre-commit](.husky/pre-commit)，内容为 `pnpm lint`；
+- 安装依赖时由 package.json 的 `prepare: husky` 脚本自动激活钩子，无需手动配置（`core.hooksPath` 指向 `.husky/_`）；
+- 紧急情况下可使用 `git commit --no-verify` 临时绕过（不建议日常使用）。
 
 ## 项目结构
 
