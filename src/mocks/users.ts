@@ -16,6 +16,9 @@ const listQuerySchema = z.object({
   searchKey: z.string(),
   page: z.coerce.number().check(z.int()).check(z.gte(1)),
   size: z.coerce.number().check(z.int()).check(z.gte(1)).check(z.lte(100)),
+  role: z.string(),
+  status: z.string(),
+  sortOrder: z.union([z.literal('asc'), z.literal('desc')], '排序方向不合法'),
 })
 
 export const userHandlers = [
@@ -26,22 +29,39 @@ export const userHandlers = [
       searchKey: url.searchParams.get('searchKey') ?? '',
       page: url.searchParams.get('page') ?? '1',
       size: url.searchParams.get('size') ?? '10',
+      role: url.searchParams.get('role') ?? '',
+      status: url.searchParams.get('status') ?? '',
+      sortOrder: url.searchParams.get('sortOrder') ?? 'desc',
     }
     const result = listQuerySchema.safeParse(rawParams)
     if (!result.success) {
       return HttpResponse.json({ message: '查询参数不合法' }, { status: 400 })
     }
-    const { searchKey, page, size } = result.data
+    const { searchKey, role, status, sortOrder, page, size } = result.data
 
     // 读取前先确保持久化数据水合完成, 否则可能拿到空数组
     await waitForHydration()
     const { users } = useAppStore.getState()
 
-    // 按 searchKey 对姓名做模糊匹配，再按 page/size 分页切片
+    // 先按 searchKey 对姓名做模糊匹配，再按角色/状态过滤
     const keyword = searchKey.trim().toLowerCase()
-    const filtered = keyword
+    let filtered = keyword
       ? users.filter((user) => user.name.toLowerCase().includes(keyword))
-      : users
+      : [...users]
+    if (role) {
+      filtered = filtered.filter((user) => user.role === role)
+    }
+    if (status) {
+      filtered = filtered.filter((user) => user.status === status)
+    }
+
+    // 按创建时间排序，默认新 -> 旧
+    filtered.sort((a, b) => {
+      const diff = new Date(a.createTime).getTime() - new Date(b.createTime).getTime()
+      return sortOrder === 'asc' ? diff : -diff
+    })
+
+    // 再按 page/size 分页切片
     const start = (page - 1) * size
     const pageUsers = filtered.slice(start, start + size)
 
