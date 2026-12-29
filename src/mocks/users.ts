@@ -1,6 +1,7 @@
 import { http, HttpResponse } from 'msw'
 import type { UserInfo } from '@/lib/type'
 import { userFormSchema } from '@/lib/user-schema'
+import { editUserSchema } from '@/lib/edit-user-schema'
 import { getRandomId } from '@/utils/method'
 import * as z from 'zod/mini'
 import { useAppStore, waitForHydration } from '@/store/persist'
@@ -120,8 +121,8 @@ export const userHandlers = [
     }
     const { id } = result.data
     const rawUser = await request.json()
-    // 与新增接口共用同一套校验规则（与前端 zodResolver 一致），覆盖由客户端提供/维护的 UserInfo 字段
-    const userResult = userFormSchema.safeParse(rawUser)
+    // 编辑接口只需校验弹窗暴露的 10 个字段（与前端 zodResolver 一致）
+    const userResult = editUserSchema.safeParse(rawUser)
     if (!userResult.success) {
       return HttpResponse.json(
         { message: '用户信息不合法', errors: z.flattenError(userResult.error) },
@@ -130,10 +131,11 @@ export const userHandlers = [
     }
     // 以原记录为基底回填，保留 createTime 等系统字段；updateTime 由 store 内的 updateUser 统一生成
     const existingUser = useAppStore.getState().users.find((user) => user.id === id)
-    const user: UserInfo = existingUser
-      ? { ...existingUser, ...userResult.data, id }
-      : { ...userResult.data, id, createTime: new Date().toISOString() }
+    if (!existingUser) {
+      return HttpResponse.json({ message: '用户不存在' }, { status: 404 })
+    }
+    const user: UserInfo = { ...existingUser, ...userResult.data, id }
     useAppStore.getState().updateUser(user)
-    return HttpResponse.json({ id })
+    return HttpResponse.json(user)
   }),
 ]

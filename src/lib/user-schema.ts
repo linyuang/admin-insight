@@ -8,7 +8,7 @@
 import * as z from 'zod/mini'
 import { EMAIL_PATTERN } from '@/utils/base'
 
-const PHONE_PATTERN = /^1[3-9]\d{9}$/
+export const PHONE_PATTERN = /^1[3-9]\d{9}$/
 
 export const userFormSchema = z.object({
   name: z

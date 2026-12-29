@@ -24,9 +24,11 @@ import { Field, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import DiySelect from "@/components/diy-select"
 import { DiyPagination } from './components/diy-pagination'
+import EditUserDialog from "@/views/edit-user"
 import { roleMap, statusMap } from "@/utils/base"
 import { cn } from "@/lib/utils"
-import { ArrowDown, ArrowUp, TrashIcon } from "lucide-react"
+import type { EditUserFormValues } from '@/lib/edit-user-schema'
+import { ArrowDown, ArrowUp, PencilIcon, TrashIcon } from "lucide-react"
 
 
 export const UsersRouterConfig = {
@@ -127,6 +129,7 @@ export default function Users() {
   const [size, setSize] = useState(10)
   const [deleteTarget, setDeleteTarget] = useState<UserInfo | null>(null)
   const [isDeleteOpen, setIsDeleteOpen] = useState(false)
+  const [editingUser, setEditingUser] = useState<UserInfo | null>(null)
 
   // 搜索防抖 300ms，输入停止后再触发查询，并回到第一页
   useEffect(() => {
@@ -170,6 +173,50 @@ export default function Users() {
     },
     onError: (error) => {
       console.error(error)
+    },
+  })
+
+  // 编辑用户：提交前先把结果乐观写入所有列表缓存，请求失败时回滚
+  const editMutation = useMutation({
+    mutationFn: async ({ id, values }: { id: string; values: EditUserFormValues }) => {
+      const res = await fetch(`/api/users/${id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(values),
+      })
+      if (!res.ok) {
+        const data = await res.json().catch(() => null)
+        throw new Error(data?.message ?? '保存用户失败')
+      }
+      return res.json()
+    },
+    onMutate: async ({ id, values }) => {
+      await queryClient.cancelQueries({ queryKey: usersListKey })
+      const prevPages = queryClient.getQueriesData<UsersResponse>({ queryKey: usersListKey })
+      queryClient.setQueriesData<UsersResponse>(
+        { queryKey: usersListKey },
+        (old) => {
+          if (!old) return old
+          return {
+            ...old,
+            users: old.users.map((u) =>
+              u.id === id
+                ? { ...u, ...values, updateTime: new Date().toISOString() }
+                : u
+            ),
+          }
+        }
+      )
+      return { prevPages }
+    },
+    onError: (error, _vars, context) => {
+      context?.prevPages.forEach(([key, data]) => {
+        queryClient.setQueryData(key, data)
+      })
+      console.error(error)
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: usersListKey })
     },
   })
 
@@ -257,15 +304,26 @@ export default function Users() {
               </TableCell>
               <TableCell>{formatDate(row.createTime)}</TableCell>
               <TableCell className="text-right">
-                <Button
-                  variant="outline"
-                  size="icon"
-                  onClick={() => {
-                    setDeleteTarget(row)
-                    setIsDeleteOpen(true)
-                  }}>
-                  <TrashIcon />
-                </Button>
+                <div className="flex justify-end gap-2">
+                  <Button
+                    variant="outline"
+                    size="icon"
+                    aria-label="编辑"
+                    onClick={() => setEditingUser(row)}
+                  >
+                    <PencilIcon />
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="icon"
+                    aria-label="删除"
+                    onClick={() => {
+                      setDeleteTarget(row)
+                      setIsDeleteOpen(true)
+                    }}>
+                    <TrashIcon />
+                  </Button>
+                </div>
               </TableCell>
             </TableRow>
           ))}
@@ -304,6 +362,18 @@ export default function Users() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+      <EditUserDialog
+        key={editingUser?.id ?? 'closed'}
+        user={editingUser}
+        isSubmitting={editMutation.isPending}
+        onOpenChange={(open) => {
+          if (!open) setEditingUser(null)
+        }}
+        submitFn={async (values) => {
+          if (!editingUser) return
+          await editMutation.mutateAsync({ id: editingUser.id, values })
+        }}
+      />
     </>
   )
 }
