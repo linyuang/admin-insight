@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { UserInfo } from '@/lib/type'
 import { Checkbox } from "@/components/ui/checkbox"
 import {
@@ -42,6 +42,17 @@ export const UsersRouterConfig = {
   }
 }
 
+const usersListKey = ['users'] as const
+
+const usersListQueryOptions = (searchKey: string, page: number, size: number) =>
+  queryOptions<UsersResponse>({
+    queryKey: [...usersListKey, searchKey, page, size],
+    queryFn: async () => {
+      const res = await fetch(`/api/users?searchKey=${encodeURIComponent(searchKey)}&page=${page}&size=${size}`)
+      return res.json()
+    }
+  })
+
 export default function Users() {
   const queryClient = useQueryClient()
   const [searchKey, setSearchKey] = useState('')
@@ -51,13 +62,7 @@ export default function Users() {
   const [deleteTarget, setDeleteTarget] = useState<UserInfo | null>(null)
   const [isDeleteOpen, setIsDeleteOpen] = useState(false)
 
-  const { data, isLoading } = useQuery<UsersResponse>({
-    queryKey: ['users', searchKey, page, size],
-    queryFn: async () => {
-      const res = await fetch(`/api/users?searchKey=${encodeURIComponent(searchKey)}&page=${page}&size=${size}`)
-      return res.json()
-    }
-  })
+  const { data, isLoading } = useQuery(usersListQueryOptions(searchKey, page, size))
 
   const { users = [], total = 0 } = data || {}
 
@@ -89,7 +94,7 @@ export default function Users() {
       }
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['users'] })
+      queryClient.invalidateQueries({ queryKey: usersListKey })
     },
     onError: (error) => {
       console.error(error)

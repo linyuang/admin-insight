@@ -1,7 +1,7 @@
 import { useNavigate, useParams } from 'react-router'
 import type { UserInfo } from '@/lib/type';
 import UserForm, { type UserFormValues } from '@/views/components/user-form'
-import { useQuery } from '@tanstack/react-query'
+import { queryOptions, useQuery } from '@tanstack/react-query'
 
 export const EditUserRouterConfig = {
   path: '/users/:id/edit',
@@ -12,14 +12,20 @@ export const EditUserRouterConfig = {
   }
 }
 
+const userQueryOptions = (id: string) =>
+  queryOptions<UserInfo>({
+    queryKey: ['user', id],
+    queryFn: async () => {
+      const res = await fetch(`/api/users/${id}`)
+      return res.json()
+    },
+  })
+
 export default function EditUser() {
   const { id } = useParams()
   const navigate = useNavigate()
 
-  const { data, isLoading } = useQuery<UserInfo>({
-    queryKey: ['user', id],
-    queryFn: () => fetch(`/api/users/${id}`).then((res) => res.json()),
-  })
+  const { data, isLoading } = useQuery(userQueryOptions(id!))
   if (isLoading) {
     return <p>用户数据加载中...</p>
   }

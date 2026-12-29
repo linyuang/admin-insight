@@ -8,7 +8,7 @@ import pluginQuery from '@tanstack/eslint-plugin-query'
 
 export default defineConfig([
   ...pluginQuery.configs['flat/recommended-strict'],
-  globalIgnores(['dist']),
+  globalIgnores(['dist', 'public', 'node_modules']),
   {
     files: ['**/*.{ts,tsx}'],
     extends: [
@@ -21,4 +21,10 @@ export default defineConfig([
       globals: globals.browser,
     },
   },
+  {
+    files: ['src/App.tsx', 'src/views/**/*.tsx', 'src/components/ui/**/*.tsx'],
+    rules: {
+      'react-refresh/only-export-components': 'off',
+    },
+  }
 ])
