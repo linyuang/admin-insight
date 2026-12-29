@@ -9,14 +9,10 @@ const checkLoginStatus: MiddlewareFunction = async (ages, next) => {
   const { url } = ages
   if (['/login', '/404'].includes(url.pathname)) return next()
   try {
-    const res = await queryClient.query({
-      queryKey: ['loginStatus'],
-      queryFn: () => fetch('/api/login/status'),
-      // staleTime: 'static', // 一旦获取到数据，永远不过期
-      staleTime: 1000 * 60 * 5,
-    })
+    const res = await fetch('/api/login/status')
     if (!res.ok) throw new Error('未登录')
     await saveLoginInfo(res)
+    console.log('准备跳转', url.pathname)
     if (url.pathname !== '/') return next()
     return redirect('/dashboard')
   } catch {
