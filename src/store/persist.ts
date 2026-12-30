@@ -1,4 +1,4 @@
-import type { UserInfo } from '@/lib/type';
+import type { UserInfo, UserLog } from '@/lib/type';
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import { storage } from './persist-storage';
@@ -7,9 +7,11 @@ import { loginStore } from './persist-slices/login';
 
 export interface UserState {
   users: UserInfo[],
+  userLogs: UserLog[],
   addUser: (user: UserInfo) => void,
   deleteUser: (id: string) => void,
-  updateUser: (user: UserInfo) => void
+  updateUser: (user: UserInfo) => void,
+  addUserLog: (log: UserLog) => void
 }
 
 interface LoginInfo {
@@ -35,6 +37,7 @@ export const useAppStore = create<PersistState, [['zustand/persist', unknown]]>(
       storage: createJSONStorage(() => storage), // 返回数据储存器
       partialize: (state) => ({ // ★ 只持久化数据，不持久化函数
         users: state.users,
+        userLogs: state.userLogs,
         loginInfos: state.loginInfos
       })
     }

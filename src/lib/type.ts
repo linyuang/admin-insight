@@ -70,8 +70,8 @@ export interface ChannelSlice {
   value: number
 }
 export interface UserLog {
-  id: string;
-  userId: string;
-  action: string;
-  at: string
+  id: string; // log id
+  userId: UserInfo['id']; // 用户 id
+  action: string; // 操作内容
+  at: string; // 操作时间
 }

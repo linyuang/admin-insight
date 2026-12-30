@@ -1,8 +1,10 @@
 import type { StateCreator } from "zustand";
 import type { PersistState, UserState } from "../persist";
+import type { UserLog } from "@/lib/type";
 
 export const userStore: StateCreator<PersistState, [], [], UserState> = (set, get) => ({
   users: [],
+  userLogs: [],
   addUser: (user) => set(() => ({
     users: [...get().users, user],
   })),
@@ -19,4 +21,7 @@ export const userStore: StateCreator<PersistState, [], [], UserState> = (set, ge
       }),
     }
   }),
+  addUserLog: (log: UserLog) => set(() => ({
+    userLogs: [...get().userLogs, log],
+  })),
 });

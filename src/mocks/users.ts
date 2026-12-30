@@ -1,15 +1,19 @@
 import { http, HttpResponse } from 'msw'
-import type { UserInfo } from '@/lib/type'
+import type { UserInfo, UserLog } from '@/lib/type'
 import { userFormSchema } from '@/lib/user-schema'
 import { editUserSchema } from '@/lib/edit-user-schema'
 import { getRandomId } from '@/utils/method'
 import * as z from 'zod/mini'
 import { useAppStore, waitForHydration } from '@/store/persist'
+import { writeUserLog, diffUserChanges } from './user-log'
 
 // 路径参数 :id 校验
 const idSchema = z.object({
   id: z.string().check(z.minLength(1)),
 })
+
+// 详情接口返回的用户操作日志条数上限
+const logLimit = 10
 
 // 列表查询参数校验：query string 拿到的都是字符串，
 // 先对缺失的参数补默认值，再交给 zod 转数字并校验取值范围。
@@ -80,11 +84,18 @@ export const userHandlers = [
       return HttpResponse.json({ message: 'id 参数不合法' }, { status: 400 })
     }
     const { id } = result.data
-    const user = useAppStore.getState().users.find((item) => item.id === id)
+    await waitForHydration()
+    const { users, userLogs } = useAppStore.getState()
+    const user = users.find((item) => item.id === id)
     if (!user) {
       return HttpResponse.json({ message: '用户不存在' }, { status: 404 })
     }
-    return HttpResponse.json(user)
+    // 按操作时间倒序取该用户最近的 logLimit 条日志
+    const logs: UserLog[] = userLogs
+      .filter((log) => log.userId === id)
+      .sort((a, b) => new Date(b.at).getTime() - new Date(a.at).getTime())
+      .slice(0, logLimit)
+    return HttpResponse.json({ ...user, logs })
   }),
   http.post('/api/users/add', async ({ request }) => {
     const rawUser = await request.json()
@@ -103,6 +114,7 @@ export const userHandlers = [
       createTime: new Date().toISOString(),
     }
     useAppStore.getState().addUser(user)
+    writeUserLog(user.id, `创建了用户「${user.name}」`)
     return HttpResponse.json(user)
   }),
   http.delete('/api/users/delete/:id', async ({ params }) => {
@@ -111,7 +123,14 @@ export const userHandlers = [
       return HttpResponse.json({ message: 'id 参数不合法' }, { status: 400 })
     }
     const { id } = result.data
-    useAppStore.getState().deleteUser(id)
+    await waitForHydration()
+    const { users, deleteUser } = useAppStore.getState()
+    const user = users.find((item) => item.id === id)
+    if (!user) {
+      return HttpResponse.json({ message: '用户不存在' }, { status: 404 })
+    }
+    deleteUser(id)
+    writeUserLog(id, `删除了用户「${user.name}」`)
     return HttpResponse.json({ id })
   }),
   http.put('/api/users/:id', async ({ request, params }) => {
@@ -136,6 +155,12 @@ export const userHandlers = [
     }
     const user: UserInfo = { ...existingUser, ...userResult.data, id }
     useAppStore.getState().updateUser(user)
+    // 生成修改内容描述，如「角色：编辑 -> 管理员；城市：北京 -> 上海」
+    const changes = diffUserChanges(existingUser, user)
+    const action = changes.length
+      ? `修改了用户「${user.name}」：${changes.join('；')}`
+      : `修改了用户「${user.name}」`
+    writeUserLog(user.id, action)
     return HttpResponse.json(user)
   }),
 ]

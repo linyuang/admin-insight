@@ -18,12 +18,14 @@ export const educationMap: NullableRecord<Education, string> = {
   null: '未知',
 }
 
+export const roleValues: Role[] = ['admin', 'editor', 'viewer']
 export const roleMap: Record<Role, string> = {
   admin: '管理员',
   editor: '编辑',
   viewer: '查看者',
 }
 
+export const statusValues: UserStatus[] = ['active', 'disabled']
 export const statusMap: Record<UserStatus, string> = {
   active: '启用',
   disabled: '禁用',
