@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router'
 import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { UserInfo, UsersResponse, Role, UserStatus } from '@/lib/type'
@@ -165,24 +165,12 @@ export default function Users() {
 
   const scrollPositionKey = `scroll:${location.pathname}`
 
-  // 滚动过程中通过 sessionStorage 持续记录，组件卸载前再补记一次
-  useEffect(() => {
-    let frame = 0
-    const record = () => {
-      sessionStorage.setItem(scrollPositionKey, String(window.scrollY))
-    }
-    const onScroll = () => {
-      if (frame) return
-      frame = requestAnimationFrame(() => {
-        frame = 0
-        record()
-      })
-    }
-    window.addEventListener('scroll', onScroll, { passive: true })
+  // 仅在组件卸载（离开页面）时记录一次滚动位置，避免滚动期间频繁读写 sessionStorage。
+  // 用 useLayoutEffect 而非 useEffect：后者的清理函数在 DOM 移除之后才执行，
+  // 那时列表已被卸载、页面高度塌缩，读到的 scrollY 可能已变成 0。
+  useLayoutEffect(() => {
     return () => {
-      if (frame) cancelAnimationFrame(frame)
-      record()
-      window.removeEventListener('scroll', onScroll)
+      sessionStorage.setItem(scrollPositionKey, String(window.scrollY))
     }
   }, [scrollPositionKey])
 
