@@ -35,6 +35,7 @@ function menuRender(configs: RouteObject[]) {
 function MenuSubRender(configs: RouteObject[]) {
   return configs.map((config) => {
     const { children, handle } = config
+    if (handle.menuHidden) return null
     return (
       <SidebarMenuSubItem key={config.path || '/'}>
         <SidebarMenuSubButton render={<Link to={config.path || '/'} />}>

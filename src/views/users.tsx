@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { Link, useLocation, useSearchParams } from 'react-router'
 import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { UserInfo, UsersResponse, Role, UserStatus } from '@/lib/type'
 import {
@@ -25,8 +26,8 @@ import { Input } from "@/components/ui/input"
 import DiySelect from "@/components/diy-select"
 import { DiyPagination } from './components/diy-pagination'
 import EditUserDialog from "@/views/edit-user"
-import { roleMap, statusMap } from "@/utils/base"
-import { cn } from "@/lib/utils"
+import { roleMap, roleValues, statusMap, statusValues } from "@/utils/base"
+import { cn, isBelongTo } from "@/lib/utils"
 import type { EditUserFormValues } from '@/lib/edit-user-schema'
 import { ArrowDown, ArrowUp, PencilIcon, TrashIcon } from "lucide-react"
 
@@ -118,27 +119,82 @@ function UserAvatar({ user }: { user: UserInfo }) {
 }
 export default function Users() {
   const queryClient = useQueryClient()
-  const [searchKey, setSearchKey] = useState('')
+  const location = useLocation()
+  const [searchParams, setSearchParams] = useSearchParams()
+
+  // 筛选条件初始值从路由 query 恢复
+  const [searchKey, setSearchKey] = useState(() => searchParams.get('searchKey') ?? '')
   // 要多定义debouncedSearchKey的原因：searchKey用来显示用户的输入，否则按下按钮后，页面会无反应。
   // debouncedSearchKey才是用来最终触发查询的。
-  const [debouncedSearchKey, setDebouncedSearchKey] = useState('')
-  const [role, setRole] = useState<Role | null>(null)
-  const [status, setStatus] = useState<UserStatus | null>(null)
-  const [sortOrder, setSortOrder] = useState<SortOrder>('desc')
-  const [page, setPage] = useState(1)
-  const [size, setSize] = useState(10)
+  const [debouncedSearchKey, setDebouncedSearchKey] = useState(() => searchParams.get('searchKey') ?? '')
+  const [role, setRole] = useState<Role | null>(() => {
+    const value = searchParams.get('role')
+    return value && isBelongTo<Role>(value, roleValues) ? value : null
+  })
+  const [status, setStatus] = useState<UserStatus | null>(() => {
+    const value = searchParams.get('status')
+    return value && isBelongTo<UserStatus>(value, statusValues) ? value : null
+  })
+  const [sortOrder, setSortOrder] = useState<SortOrder>(() =>
+    searchParams.get('sortOrder') === 'asc' ? 'asc' : 'desc'
+  )
+  const [page, setPage] = useState(() => {
+    const value = Number(searchParams.get('page'))
+    return Number.isInteger(value) && value > 0 ? value : 1
+  })
+  const [size, setSize] = useState(() => {
+    const value = Number(searchParams.get('size'))
+    return [10, 20, 50].includes(value) ? value : 10
+  })
   const [deleteTarget, setDeleteTarget] = useState<UserInfo | null>(null)
   const [isDeleteOpen, setIsDeleteOpen] = useState(false)
   const [editingUser, setEditingUser] = useState<UserInfo | null>(null)
 
-  // 搜索防抖 300ms，输入停止后再触发查询，并回到第一页
+  // 已提交的筛选条件同步写入路由 query；与当前 URL 一致时跳过，避免产生循环导航
   useEffect(() => {
+    const params = new URLSearchParams()
+    if (debouncedSearchKey) params.set('searchKey', debouncedSearchKey)
+    if (role) params.set('role', role)
+    if (status) params.set('status', status)
+    if (sortOrder !== 'desc') params.set('sortOrder', sortOrder)
+    if (page !== 1) params.set('page', String(page))
+    if (size !== 10) params.set('size', String(size))
+    if (params.toString() === searchParams.toString()) return
+    setSearchParams(params, { replace: true })
+  }, [debouncedSearchKey, role, status, sortOrder, page, size, searchParams, setSearchParams])
+
+  const scrollPositionKey = `scroll:${location.pathname}`
+
+  // 滚动过程中通过 sessionStorage 持续记录，组件卸载前再补记一次
+  useEffect(() => {
+    let frame = 0
+    const record = () => {
+      sessionStorage.setItem(scrollPositionKey, String(window.scrollY))
+    }
+    const onScroll = () => {
+      if (frame) return
+      frame = requestAnimationFrame(() => {
+        frame = 0
+        record()
+      })
+    }
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => {
+      if (frame) cancelAnimationFrame(frame)
+      record()
+      window.removeEventListener('scroll', onScroll)
+    }
+  }, [scrollPositionKey])
+
+  // 搜索防抖 300ms，输入停止后再触发查询；初始值来自路由，无需重置翻页
+  useEffect(() => {
+    if (searchKey === debouncedSearchKey) return
     const searchTimer = setTimeout(() => {
-      setDebouncedSearchKey(searchKey);
+      setDebouncedSearchKey(searchKey)
       setPage(1)
-    }, 300);
-    return () => clearTimeout(searchTimer);
-  }, [searchKey])
+    }, 300)
+    return () => clearTimeout(searchTimer)
+  }, [searchKey, debouncedSearchKey])
 
   const handleRoleChange = (value: Role | null) => {
     setRole(value)
@@ -158,6 +214,17 @@ export default function Users() {
   const { data, isLoading } = useQuery(
     usersListQueryOptions(debouncedSearchKey, role, status, sortOrder, page, size)
   )
+
+  // 列表数据就绪后恢复此前记录的滚动位置
+  const scrollRestoredRef = useRef(false)
+  useEffect(() => {
+    if (isLoading || scrollRestoredRef.current) return
+    const saved = Number(sessionStorage.getItem(scrollPositionKey))
+    if (Number.isInteger(saved) && saved > 0) {
+      window.scrollTo({ top: saved })
+    }
+    scrollRestoredRef.current = true
+  }, [isLoading, scrollPositionKey])
 
   const { users = [], total = 0 } = data || {}
 
@@ -287,7 +354,14 @@ export default function Users() {
               <TableCell>
                 <UserAvatar user={row} />
               </TableCell>
-              <TableCell className="font-medium">{row.name}</TableCell>
+              <TableCell className="font-medium">
+                <Link
+                  to={`/users/${row.id}${location.search}`}
+                  className="hover:text-primary hover:underline"
+                >
+                  {row.name}
+                </Link>
+              </TableCell>
               <TableCell>{row.email}</TableCell>
               <TableCell>{roleMap[row.role]}</TableCell>
               <TableCell>

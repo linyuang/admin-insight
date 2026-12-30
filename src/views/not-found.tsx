@@ -3,11 +3,12 @@ import { useNavigate } from 'react-router'
 import { Button } from "@/components/ui/button"
 
 export const NotFoundRouterConfig = {
-  path: '/404',
+  path: '*',
   Component: NotFound,
   handle: {
     title: '404',
     breadcrumb: '404',
+    menuHidden: true
   }
 }
 

@@ -33,11 +33,22 @@ export default function Login() {
       method: 'POST',
       body: JSON.stringify(data)
     }),
+    onMutate: (_args, context) => {
+      const { client } = context
+      client.invalidateQueries({
+        queryKey: ['login-status'],
+        exact: true, // 完全匹配，别误伤
+      })
+      toast.add({
+        title: "登录中...",
+        description: "请稍后",
+        priority: "high",
+      })
+    },
     onSuccess: async (res) => {
       if (!res.ok) {
         throw await res.json()
       }
-      console.log('成功', searchParams.get('redirect'))
       navigate(searchParams.get('redirect') || '/')
     },
     onError: (error) => {
