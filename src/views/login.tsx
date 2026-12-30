@@ -7,7 +7,6 @@ import { loginSchema, type LoginValues } from "@/lib/login-schema"
 import { useMutation } from "@tanstack/react-query"
 import { useSearchParams, useNavigate } from "react-router"
 import FormItem from '@/components/form-item'
-import { toast } from "@/components/ui/toast"
 
 export const LoginRouterConfig = {
   path: '/login',
@@ -39,24 +38,12 @@ export default function Login() {
         queryKey: ['login-status'],
         exact: true, // 完全匹配，别误伤
       })
-      toast.add({
-        title: "登录中...",
-        description: "请稍后",
-        priority: "high",
-      })
     },
     onSuccess: async (res) => {
       if (!res.ok) {
         throw await res.json()
       }
       navigate(searchParams.get('redirect') || '/')
-    },
-    onError: (error) => {
-      toast.add({
-        type: "error",
-        description: error.message || "登录失败",
-        priority: "high",
-      })
     }
   })
 
