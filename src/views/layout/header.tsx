@@ -11,7 +11,7 @@ import {
 } from "@/components/ui/tooltip"
 
 export default function Header() {
-  const { userInfo } = useGlobalStore()
+  const { userInfo, removeUserInfo } = useGlobalStore()
   const navigate = useNavigate()
 
   // 退出请求
@@ -19,6 +19,7 @@ export default function Header() {
     const res = await fetch('/api/logout', { method: 'GET' })
     if (res.ok) {
       navigate('/login')
+      removeUserInfo()
     }
   }
 
@@ -33,7 +34,7 @@ export default function Header() {
               {userInfo?.email}
             </span>
           </div>
-          <Tooltip>
+          {userInfo ? <Tooltip>
             <TooltipTrigger render={<Button
               className="cursor-pointer"
               variant="outline"
@@ -44,7 +45,7 @@ export default function Header() {
             <TooltipContent>
               <p>退出登录</p>
             </TooltipContent>
-          </Tooltip>
+          </Tooltip> : null}
         </div>
       </div>
       <DiyBreadcrumb className="px-4" />

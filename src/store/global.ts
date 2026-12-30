@@ -7,6 +7,7 @@ interface LoadingState {
   setIsLoading: (isLoading: boolean) => void;
   userInfo: UserInfo | undefined;
   setUserInfo: (userInfo: UserInfo) => void;
+  removeUserInfo: () => void;
 }
 
 export const useGlobalStore = create<LoadingState>((set) => ({
@@ -17,5 +18,8 @@ export const useGlobalStore = create<LoadingState>((set) => ({
   userInfo: undefined,
   setUserInfo: (userInfo: UserInfo) => set(() => ({
     userInfo,
+  })),
+  removeUserInfo: () => set(() => ({
+    userInfo: undefined,
   }))
 }))
