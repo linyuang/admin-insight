@@ -2,6 +2,7 @@ import { http, HttpResponse } from 'msw'
 import { loginSchema } from '@/lib/login-schema'
 import * as z from "zod/mini";
 import { useAppStore, waitForHydration } from '@/store/persist'
+import { writeUserLog } from './user-log'
 
 // 两个小时
 const LOGIN_EXPIRE_TIME = 2 * 60 * 60 * 1000
@@ -29,6 +30,7 @@ export const loginHandlers = [
     }
     // 注册登录信息
     useAppStore.getState().setLogin(user)
+    writeUserLog(user.id, `登录了系统`)
     return HttpResponse.json(
       { message: '登录成功' },
       {

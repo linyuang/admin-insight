@@ -65,9 +65,14 @@ export interface TrendPoint {
   date: string;
   value: number
 }
-export interface ChannelSlice {
-  name: string;
-  value: number
+export interface YearlyMonthCount {
+  year: number;
+  // 长度固定为 12，下标 0 对应 1 月，依次类推
+  counts: number[];
+}
+export interface DashboardStatsResponse {
+  // 请求时通过重复的 year 参数指定年份，这里返回对应年份的月度序列
+  data: YearlyMonthCount[];
 }
 export interface UserLog {
   id: string; // log id

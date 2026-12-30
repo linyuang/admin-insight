@@ -194,7 +194,7 @@ export default function Users() {
       setPage(1)
     }, 300)
     return () => clearTimeout(searchTimer)
-  }, [searchKey, debouncedSearchKey])
+  }, [searchKey])
 
   const handleRoleChange = (value: Role | null) => {
     setRole(value)
