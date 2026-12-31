@@ -1,6 +1,18 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { Link, useLocation, useSearchParams } from 'react-router'
-import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import {
+  Link,
+  useLocation,
+  useSearchParams,
+  useLoaderData,
+  type LoaderFunctionArgs,
+  useNavigation
+} from 'react-router'
+import {
+  queryOptions,
+  useMutation,
+  useQueryClient,
+  QueryClient
+} from '@tanstack/react-query'
 import type { UserInfo, UsersResponse, Role, UserStatus } from '@/lib/type'
 import {
   Table,
@@ -31,17 +43,99 @@ import { cn, isBelongTo } from "@/lib/utils"
 import type { EditUserFormValues } from '@/lib/edit-user-schema'
 import { ArrowDown, ArrowUp, PencilIcon, TrashIcon } from "lucide-react"
 
+const usersListKey: readonly string[] = ['users']
+
+const usersListQueryOptions = (
+  searchKey: string,
+  role: Role | null,
+  status: UserStatus | null,
+  sortOrder: SortOrder,
+  page: number,
+  size: number,
+) => queryOptions<UsersResponse>({
+  queryKey: [...usersListKey, searchKey, role ?? '', status ?? '', sortOrder, page, size],
+  queryFn: async () => {
+    const params = new URLSearchParams({
+      searchKey,
+      sortOrder,
+      page: String(page),
+      size: String(size),
+    })
+    if (role) {
+      params.set('role', role)
+    }
+    if (status) {
+      params.set('status', status)
+    }
+    try {
+      const res = await fetch(`/api/users?${params.toString()}`)
+      return await res.json()
+    } catch {
+      return []
+    }
+  }
+})
+
+interface FilterInfos {
+  searchKey: string
+  role: Role | null
+  status: UserStatus | null
+  sortOrder: SortOrder
+  page: number
+  size: number
+}
+
+const loaderHandler = async ({ request }: LoaderFunctionArgs) => {
+  const queryClient = new QueryClient()
+  const searchParams = new URL(request.url).searchParams
+  const searchKey = searchParams.get('searchKey') || ''
+  // const role = searchParams.get('role') as Role | null
+  const role: Role | null = (() => {
+    const value = searchParams.get('role')
+    return value && isBelongTo<Role>(value, roleValues) ? value : null
+  })()
+  const status = (() => {
+    const value = searchParams.get('status')
+    return value && isBelongTo<UserStatus>(value, statusValues) ? value : null
+  })()
+  const sortOrder = (() =>
+    searchParams.get('sortOrder') === 'asc' ? 'asc' : 'desc'
+  )()
+  const page = Number(searchParams.get('page') || '1')
+  const size = Number(searchParams.get('size') || '10')
+  const filterInfos: FilterInfos = {
+    searchKey,
+    role,
+    status,
+    sortOrder,
+    page,
+    size,
+  }
+  try {
+    const res = await queryClient.query(
+      usersListQueryOptions(searchKey, role, status, sortOrder, page, size)
+    )
+    return {
+      data: res,
+      filter: filterInfos
+    }
+  } catch {
+    return {
+      data: [],
+      filter: filterInfos
+    }
+  }
+}
 
 export const UsersRouterConfig = {
   path: '/users',
   Component: Users,
+  loader: loaderHandler,
   handle: {
     title: 'Users',
     breadcrumb: 'Users',
   }
 }
-
-const usersListKey: readonly string[] = ['users']
 
 type SortOrder = 'asc' | 'desc'
 
@@ -57,34 +151,6 @@ const statusFilterOptions: { label: string; value: UserStatus | null }[] = [
   { label: statusMap.active, value: 'active' },
   { label: statusMap.disabled, value: 'disabled' },
 ]
-
-const usersListQueryOptions = (
-  searchKey: string,
-  role: Role | null,
-  status: UserStatus | null,
-  sortOrder: SortOrder,
-  page: number,
-  size: number,
-) =>
-  queryOptions<UsersResponse>({
-    queryKey: [...usersListKey, searchKey, role ?? '', status ?? '', sortOrder, page, size],
-    queryFn: async () => {
-      const params = new URLSearchParams({
-        searchKey,
-        sortOrder,
-        page: String(page),
-        size: String(size),
-      })
-      if (role) {
-        params.set('role', role)
-      }
-      if (status) {
-        params.set('status', status)
-      }
-      const res = await fetch(`/api/users?${params.toString()}`)
-      return res.json()
-    }
-  })
 
 function formatDate(value: string) {
   const date = new Date(value)
@@ -119,33 +185,23 @@ function UserAvatar({ user }: { user: UserInfo }) {
 }
 export default function Users() {
   const queryClient = useQueryClient()
+  const { data, filter } = useLoaderData<{
+    data: UsersResponse
+    filter: FilterInfos
+  }>()
   const location = useLocation()
   const [searchParams, setSearchParams] = useSearchParams()
 
   // 筛选条件初始值从路由 query 恢复
-  const [searchKey, setSearchKey] = useState(() => searchParams.get('searchKey') ?? '')
+  const [searchKey, setSearchKey] = useState(filter.searchKey)
   // 要多定义debouncedSearchKey的原因：searchKey用来显示用户的输入，否则按下按钮后，页面会无反应。
   // debouncedSearchKey才是用来最终触发查询的。
-  const [debouncedSearchKey, setDebouncedSearchKey] = useState(() => searchParams.get('searchKey') ?? '')
-  const [role, setRole] = useState<Role | null>(() => {
-    const value = searchParams.get('role')
-    return value && isBelongTo<Role>(value, roleValues) ? value : null
-  })
-  const [status, setStatus] = useState<UserStatus | null>(() => {
-    const value = searchParams.get('status')
-    return value && isBelongTo<UserStatus>(value, statusValues) ? value : null
-  })
-  const [sortOrder, setSortOrder] = useState<SortOrder>(() =>
-    searchParams.get('sortOrder') === 'asc' ? 'asc' : 'desc'
-  )
-  const [page, setPage] = useState(() => {
-    const value = Number(searchParams.get('page'))
-    return Number.isInteger(value) && value > 0 ? value : 1
-  })
-  const [size, setSize] = useState(() => {
-    const value = Number(searchParams.get('size'))
-    return [10, 20, 50].includes(value) ? value : 10
-  })
+  const [debouncedSearchKey, setDebouncedSearchKey] = useState(filter.searchKey)
+  const [role, setRole] = useState<Role | null>(filter.role)
+  const [status, setStatus] = useState<UserStatus | null>(filter.status)
+  const [sortOrder, setSortOrder] = useState<SortOrder>(filter.sortOrder)
+  const [page, setPage] = useState(filter.page)
+  const [size, setSize] = useState(filter.size)
   const [deleteTarget, setDeleteTarget] = useState<UserInfo | null>(null)
   const [isDeleteOpen, setIsDeleteOpen] = useState(false)
   const [editingUser, setEditingUser] = useState<UserInfo | null>(null)
@@ -199,9 +255,13 @@ export default function Users() {
     setPage(1)
   }
 
-  const { data, isLoading } = useQuery(
-    usersListQueryOptions(debouncedSearchKey, role, status, sortOrder, page, size)
-  )
+  const pageSizes = [10, 20, 50]
+  const handlePageSizeChange = (value: number | null) => {
+    setSize(value ?? pageSizes[0])
+    setPage(1)
+  }
+
+  const isLoading = useNavigation().state === 'loading'
 
   // 列表数据就绪后恢复此前记录的滚动位置
   const scrollRestoredRef = useRef(false)
@@ -392,12 +452,12 @@ export default function Users() {
         </TableBody>
       </Table>
       <DiyPagination
-        pageSizes={[10, 20, 50]}
+        pageSizes={pageSizes}
         total={total || 0}
         currentPage={page}
         setCurrentPage={setPage}
         pageSize={size}
-        setPageSize={setSize}
+        setPageSize={handlePageSizeChange}
       />
       <AlertDialog open={isDeleteOpen} onOpenChange={setIsDeleteOpen}>
         <AlertDialogContent>
