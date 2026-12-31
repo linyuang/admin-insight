@@ -6,7 +6,7 @@
 // - mock 层的 /api/users/add 与 /api/users/update/:id 复用同一套规则做入参校验
 // - userFormSchema 覆盖 UserInfo 中由客户端提供/维护的字段（id/createTime/updateTime 由系统生成，不做校验）
 import * as z from 'zod/mini'
-import { EMAIL_PATTERN } from '@/utils/base'
+import { EMAIL_PATTERN, UNKNOWN_VALUE } from '@/utils/base'
 
 export const PHONE_PATTERN = /^1[3-9]\d{9}$/
 
@@ -30,7 +30,7 @@ export const userFormSchema = z.object({
     .check(z.trim())
     .check(z.minLength(1, '请输入手机号'))
     .check(z.regex(PHONE_PATTERN, '手机号格式不正确')),
-  sex: z.union([z.literal(0), z.literal(1), z.null()], '请选择性别'),
+  sex: z.union([z.literal(0), z.literal(1), z.literal(UNKNOWN_VALUE)], '请选择性别'),
   education: z.union(
     [
       z.literal(0),
@@ -41,7 +41,7 @@ export const userFormSchema = z.object({
       z.literal(5),
       z.literal(6),
       z.literal(7),
-      z.null(),
+      z.literal(UNKNOWN_VALUE),
     ],
     '请选择学历'
   ),

@@ -38,22 +38,28 @@ import { Input } from "@/components/ui/input"
 import DiySelect from "@/components/diy-select"
 import { DiyPagination } from './components/diy-pagination'
 import EditUserDialog from "@/views/edit-user"
-import { roleMap, roleValues, statusMap, statusValues } from "@/utils/base"
+import { roleMap, roleValues, statusMap, statusValues, UNKNOWN_VALUE } from "@/utils/base"
 import { cn, isBelongTo } from "@/lib/utils"
 import type { EditUserFormValues } from '@/lib/edit-user-schema'
 import { ArrowDown, ArrowUp, PencilIcon, TrashIcon } from "lucide-react"
 
 const usersListKey: readonly string[] = ['users']
 
+// 下拉选项值不用 null：base-ui Select 内部用 null 表示「未选中」，
+// 所以筛选项「全部」与性别/学历的「未知」统一用 -1
+const ALL = UNKNOWN_VALUE
+type RoleFilter = Role | typeof ALL
+type StatusFilter = UserStatus | typeof ALL
+
 const usersListQueryOptions = (
   searchKey: string,
-  role: Role | null,
-  status: UserStatus | null,
+  role: RoleFilter,
+  status: StatusFilter,
   sortOrder: SortOrder,
   page: number,
   size: number,
 ) => queryOptions<UsersResponse>({
-  queryKey: [...usersListKey, searchKey, role ?? '', status ?? '', sortOrder, page, size],
+  queryKey: [...usersListKey, searchKey, String(role), String(status), sortOrder, page, size],
   queryFn: async () => {
     const params = new URLSearchParams({
       searchKey,
@@ -61,10 +67,10 @@ const usersListQueryOptions = (
       page: String(page),
       size: String(size),
     })
-    if (role) {
+    if (role !== ALL) {
       params.set('role', role)
     }
-    if (status) {
+    if (status !== ALL) {
       params.set('status', status)
     }
     try {
@@ -78,8 +84,8 @@ const usersListQueryOptions = (
 
 interface FilterInfos {
   searchKey: string
-  role: Role | null
-  status: UserStatus | null
+  role: RoleFilter
+  status: StatusFilter
   sortOrder: SortOrder
   page: number
   size: number
@@ -90,13 +96,13 @@ const loaderHandler = async ({ request }: LoaderFunctionArgs) => {
   const searchParams = new URL(request.url).searchParams
   const searchKey = searchParams.get('searchKey') || ''
   // const role = searchParams.get('role') as Role | null
-  const role: Role | null = (() => {
+  const role: RoleFilter = (() => {
     const value = searchParams.get('role')
-    return value && isBelongTo<Role>(value, roleValues) ? value : null
+    return value && isBelongTo<Role>(value, roleValues) ? value : ALL
   })()
-  const status = (() => {
+  const status: StatusFilter = (() => {
     const value = searchParams.get('status')
-    return value && isBelongTo<UserStatus>(value, statusValues) ? value : null
+    return value && isBelongTo<UserStatus>(value, statusValues) ? value : ALL
   })()
   const sortOrder = (() =>
     searchParams.get('sortOrder') === 'asc' ? 'asc' : 'desc'
@@ -139,15 +145,15 @@ export const UsersRouterConfig = {
 
 type SortOrder = 'asc' | 'desc'
 
-const roleFilterOptions: { label: string; value: Role | null }[] = [
-  { label: '全部', value: null },
+const roleFilterOptions: { label: string; value: RoleFilter }[] = [
+  { label: '全部', value: ALL },
   { label: roleMap.admin, value: 'admin' },
   { label: roleMap.editor, value: 'editor' },
   { label: roleMap.viewer, value: 'viewer' },
 ]
 
-const statusFilterOptions: { label: string; value: UserStatus | null }[] = [
-  { label: '全部', value: null },
+const statusFilterOptions: { label: string; value: StatusFilter }[] = [
+  { label: '全部', value: ALL },
   { label: statusMap.active, value: 'active' },
   { label: statusMap.disabled, value: 'disabled' },
 ]
@@ -197,8 +203,8 @@ export default function Users() {
   // 要多定义debouncedSearchKey的原因：searchKey用来显示用户的输入，否则按下按钮后，页面会无反应。
   // debouncedSearchKey才是用来最终触发查询的。
   const [debouncedSearchKey, setDebouncedSearchKey] = useState(filter.searchKey)
-  const [role, setRole] = useState<Role | null>(filter.role)
-  const [status, setStatus] = useState<UserStatus | null>(filter.status)
+  const [role, setRole] = useState<RoleFilter>(filter.role)
+  const [status, setStatus] = useState<StatusFilter>(filter.status)
   const [sortOrder, setSortOrder] = useState<SortOrder>(filter.sortOrder)
   const [page, setPage] = useState(filter.page)
   const [size, setSize] = useState(filter.size)
@@ -210,8 +216,8 @@ export default function Users() {
   useEffect(() => {
     const params = new URLSearchParams()
     if (debouncedSearchKey) params.set('searchKey', debouncedSearchKey)
-    if (role) params.set('role', role)
-    if (status) params.set('status', status)
+    if (role !== ALL) params.set('role', role)
+    if (status !== ALL) params.set('status', status)
     if (sortOrder !== 'desc') params.set('sortOrder', sortOrder)
     if (page !== 1) params.set('page', String(page))
     if (size !== 10) params.set('size', String(size))
@@ -240,12 +246,12 @@ export default function Users() {
     return () => clearTimeout(searchTimer)
   }, [searchKey, debouncedSearchKey])
 
-  const handleRoleChange = (value: Role | null) => {
+  const handleRoleChange = (value: RoleFilter) => {
     setRole(value)
     setPage(1)
   }
 
-  const handleStatusChange = (value: UserStatus | null) => {
+  const handleStatusChange = (value: StatusFilter) => {
     setStatus(value)
     setPage(1)
   }

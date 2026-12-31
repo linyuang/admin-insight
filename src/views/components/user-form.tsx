@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { useForm, Controller } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { userFormSchema, type UserFormValues } from '@/lib/user-schema'
+import { UNKNOWN_VALUE } from '@/utils/base'
 import FormItem from '@/components/form-item'
 import SexSelect from '@/views/components/sex-select'
 import EducationSelect from '@/views/components/education-select'
@@ -11,6 +12,7 @@ import DatePicker from '@/views/components/date-picker'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import styles from '@/assets/add-user.module.scss'
+import type { UserInfo } from '@/lib/type'
 
 export type { UserFormValues }
 
@@ -23,14 +25,14 @@ interface UserFormProps {
 
 // 新建场景下的初始值：必填但较通用的字段（角色/状态/入职时间/标签）给默认值，
 // 避免用户漏选时 schema 校验不通过；编辑时会用传入的 defaultValues 覆盖。
-function buildBaseDefaultValues() {
+function buildBaseDefaultValues(): Pick<UserInfo, 'sex' | 'education' | 'role' | 'status' | 'joinedAt' | 'tags'> {
   return {
-    sex: null,
-    education: null,
-    role: 'viewer' as const,
-    status: 'active' as const,
+    sex: UNKNOWN_VALUE,
+    education: UNKNOWN_VALUE,
+    role: 'viewer',
+    status: 'active',
     joinedAt: new Date().toISOString().slice(0, 10),
-    tags: [] as string[],
+    tags: []
   }
 }
 

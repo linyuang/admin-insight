@@ -1,5 +1,5 @@
 import DiySelect from "@/components/diy-select";
-import { educationMap } from "@/utils/base";
+import { educationMap, educationValues } from "@/utils/base";
 import type { Education } from "@/lib/type";
 
 interface EducationSelectProps {
@@ -7,23 +7,12 @@ interface EducationSelectProps {
   onChange: (value: Education) => void;
 };
 
-const educationValues: Education[] = [0, 1, 2, 3, 4, 5, 6, 7, null];
-
 type Options = { label: string, value: Education }[];
-const educationOptions: Options = educationValues.reduce<Options>((prev, value) => {
-  if (value === null) {
-    prev.push({
-      label: educationMap['null'],
-      value
-    })
-    return prev
-  }
-  prev.push({
-    label: educationMap[value],
-    value
-  })
-  return prev
-}, []);
+
+const educationOptions: Options = educationValues.map((value) => ({
+  label: educationMap[value],
+  value
+}));
 
 export default function EducationSelect({ value, onChange }: EducationSelectProps) {
   return (

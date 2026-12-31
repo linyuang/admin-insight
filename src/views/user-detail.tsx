@@ -123,9 +123,7 @@ export default function UserDetail() {
         </div>
         <dl className="mt-4 grid gap-x-8 gap-y-3 text-sm sm:grid-cols-2 lg:grid-cols-3">
           <InfoItem label="邮箱">{data.email || '—'}</InfoItem>
-          <InfoItem label="学历">
-            {data.education == null ? educationMap.null : educationMap[data.education]}
-          </InfoItem>
+          <InfoItem label="学历">{educationMap[data.education] || '—'}</InfoItem>
           <InfoItem label="工作">{data.job || '—'}</InfoItem>
           <InfoItem label="手机">{data.phone || '—'}</InfoItem>
           <InfoItem label="微信">{data.wechat || '—'}</InfoItem>

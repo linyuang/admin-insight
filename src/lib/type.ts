@@ -10,12 +10,10 @@ export function isRouteHandle(handle: unknown): handle is RouteHandle {
   return typeof handle === "object" && handle !== null && "title" in handle
 }
 
-export type NullableRecord<T extends PropertyKey | null, V> = Record<Exclude<T, null>, V> & { null: V }
-
-// 性别, 0: 男, 1: 女, null: 未知
-export type Sex = 0 | 1 | null
-// 学历, 0:小学, 1:初中, 2:高中, 3:大专, 4:本科, 5:硕士, 6:博士, 7:其他
-export type Education = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | null
+// 性别, 0: 男, 1: 女, -1: 未知
+export type Sex = 0 | 1 | -1
+// 学历, 0:小学, 1:初中, 2:高中, 3:大专, 4:本科, 5:硕士, 6:博士, 7:其他, -1: 未知
+export type Education = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | -1
 
 export interface UserInfo {
   name: string;

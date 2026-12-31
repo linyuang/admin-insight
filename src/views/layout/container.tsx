@@ -54,7 +54,7 @@ export default function Container({ children }: ContainerProps) {
         <AppSidebar />
         <main className="w-full flex-1">
           <Header />
-          <div className="px-4 box-border">
+          <div className="p-4 box-border">
             {children}
           </div>
         </main>

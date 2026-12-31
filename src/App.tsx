@@ -8,7 +8,7 @@ const queryClient = new QueryClient()
 
 const checkLoginStatus: MiddlewareFunction = async (ages, next) => {
   const { url } = ages
-  if (['/login', '/404'].includes(url.pathname)) return next()
+  if (['/login', '/register', '/404'].includes(url.pathname)) return next()
   try {
     const body = await queryClient.query({
       queryKey: ['login-status'],

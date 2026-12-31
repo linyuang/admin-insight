@@ -5,7 +5,7 @@ import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { loginSchema, type LoginValues } from "@/lib/login-schema"
 import { useMutation } from "@tanstack/react-query"
-import { useSearchParams, useNavigate } from "react-router"
+import { useSearchParams, useNavigate, Link } from "react-router"
 import FormItem from '@/components/form-item'
 
 export const LoginRouterConfig = {
@@ -76,6 +76,12 @@ export default function Login() {
           重置
         </Button>
       </Field>
+      <p className="mt-3 text-sm text-muted-foreground">
+        没有账号？
+        <Link to="/register" className="text-primary underline">
+          去注册
+        </Link>
+      </p>
     </form>
   )
 }

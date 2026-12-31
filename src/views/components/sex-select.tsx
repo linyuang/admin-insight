@@ -1,5 +1,5 @@
 import DiySelect from "@/components/diy-select";
-import { sexMap } from "@/utils/base";
+import { sexMap, sexValues } from "@/utils/base";
 import type { Sex } from "@/lib/type";
 
 interface SexSelectProps {
@@ -7,26 +7,12 @@ interface SexSelectProps {
   onChange: (value: Sex) => void;
 }
 
-const sexValues: Sex[] = [0, 1, null]
-
 type Options = { label: string, value: Sex }[]
 
-const sexOptions: Options = sexValues.reduce<Options>((prev, value) => {
-  if (value === null) {
-    prev.push({
-      label: sexMap['null'],
-      value
-    })
-    return prev
-  }
-  prev.push({
-    label: sexMap[value],
-    value
-  })
-  return prev
-}, [])
-
-
+const sexOptions: Options = sexValues.map((value) => ({
+  label: sexMap[value],
+  value
+}))
 
 export default function SexSelect({ value, onChange }: SexSelectProps) {
   return (
